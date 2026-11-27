@@ -133,6 +133,22 @@
   {% endif %}
 
 </div>
+        </div>
+
+        <!-- 📅 MAZO CITAS -->
+        {% if is_owner %}
+            <div class="appointments-owner-section">
+
+                <a href="{{ url_for('manage_appointments') }}"
+                    class="btn-create-appointments">
+
+                    <i class="fas fa-calendar-plus"></i>
+                    {{ _('Crear citas') }}
+
+                </a>
+
+            </div>
+        {% endif %}
 
         <!-- 🔵 Contadores de seguidores -->
         <div class="follow-container">
