@@ -4852,10 +4852,9 @@ def my_profile():
         )
     )
 
-@app.route('/manage-appointments')
+@app.route('/manage-appointments', methods=['GET'])
 @login_required
 def manage_appointments():
-
     return render_template('manage_appointments.html')
 
 @app.route('/product/<int:product_id>')
