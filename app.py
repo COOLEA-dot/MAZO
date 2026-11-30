@@ -4855,6 +4855,29 @@ def my_profile():
 @app.route('/manage-appointments', methods=['GET'])
 @login_required
 def manage_appointments():
+
+    import os
+
+    template_path = os.path.join(
+        app.root_path,
+        app.template_folder or 'templates',
+        'manage_appointments.html'
+    )
+
+    app.logger.error("📁 RUTA DE PLANTILLAS: %s", app.template_folder)
+    app.logger.error("📁 RUTA COMPLETA HTML: %s", template_path)
+    app.logger.error("📁 ¿EXISTE EL ARCHIVO?: %s", os.path.exists(template_path))
+
+    if not os.path.exists(template_path):
+        app.logger.error(
+            "📁 ARCHIVOS EN LA CARPETA: %s",
+            os.listdir(os.path.dirname(template_path))
+            if os.path.isdir(os.path.dirname(template_path))
+            else "La carpeta no existe"
+        )
+
+        return "No se encuentra manage_appointments.html. Revisa los logs de Render.", 500
+
     return render_template('manage_appointments.html')
 
 @app.route('/product/<int:product_id>')
