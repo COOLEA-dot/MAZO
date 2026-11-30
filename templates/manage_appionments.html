@@ -4,21 +4,197 @@
 
 {% block content %}
 
-<div class="appointments-container">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/manage_appointments.css') }}">
 
-    <h1>📅 MAZO Citas</h1>
+<div class="appointments-page">
 
-    <p>Gestiona las reservas de tu negocio.</p>
+    <div class="appointments-header">
+        <div>
+            <span class="appointments-label">MAZO BUSINESS</span>
+            <h1>📅 MAZO Citas</h1>
+            <p>Organiza tus horarios y permite que tus clientes reserven citas contigo.</p>
+        </div>
 
-    <h3>Próximamente podrás:</h3>
+        <a href="{{ url_for('profile', username=current_user.username) }}" class="back-profile">
+            <i class="fas fa-arrow-left"></i> Volver al perfil
+        </a>
+    </div>
 
-    <ul>
-        <li>Configurar tus horarios.</li>
-        <li>Establecer días disponibles.</li>
-        <li>Definir la duración de las citas.</li>
-        <li>Gestionar las reservas.</li>
-    </ul>
+    <!-- ACTIVAR RESERVAS -->
+    <section class="appointment-card activation-card">
+
+        <div class="card-heading">
+            <div>
+                <h2>Reservas de citas</h2>
+                <p>Permite que otros usuarios puedan reservar una cita contigo.</p>
+            </div>
+
+            <label class="switch">
+                <input type="checkbox" id="appointmentsEnabled">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="activation-status" id="activationStatus">
+            <i class="fas fa-info-circle"></i>
+            Las reservas están desactivadas.
+        </div>
+
+    </section>
+
+    <!-- CONFIGURACIÓN GENERAL -->
+    <section class="appointment-card">
+
+        <div class="section-title">
+            <i class="fas fa-sliders-h"></i>
+            <div>
+                <h2>Configuración general</h2>
+                <p>Personaliza cómo quieres gestionar tus citas.</p>
+            </div>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label for="appointmentDuration">Duración de cada cita</label>
+                <select id="appointmentDuration">
+                    <option value="15">15 minutos</option>
+                    <option value="30" selected>30 minutos</option>
+                    <option value="45">45 minutos</option>
+                    <option value="60">1 hora</option>
+                    <option value="90">1 hora y 30 minutos</option>
+                    <option value="120">2 horas</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="bookingMode">Confirmación de reservas</label>
+                <select id="bookingMode">
+                    <option value="manual">Confirmación manual</option>
+                    <option value="automatic">Confirmación automática</option>
+                </select>
+                <small>Decide si quieres aprobar cada reserva o aceptarlas automáticamente.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="advanceBooking">Antelación mínima</label>
+                <select id="advanceBooking">
+                    <option value="0">Sin antelación mínima</option>
+                    <option value="2">2 horas</option>
+                    <option value="12">12 horas</option>
+                    <option value="24" selected>24 horas</option>
+                    <option value="48">48 horas</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="bookingPeriod">Con cuánta antelación pueden reservar</label>
+                <select id="bookingPeriod">
+                    <option value="7">7 días</option>
+                    <option value="14">14 días</option>
+                    <option value="30" selected>30 días</option>
+                    <option value="60">60 días</option>
+                    <option value="90">90 días</option>
+                </select>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- HORARIOS -->
+    <section class="appointment-card">
+
+        <div class="section-title">
+            <i class="fas fa-clock"></i>
+            <div>
+                <h2>Horarios disponibles</h2>
+                <p>Selecciona los días y las horas en las que aceptas citas.</p>
+            </div>
+        </div>
+
+        <div class="schedule-list">
+
+            {% set days = [
+                ('monday', 'Lunes'),
+                ('tuesday', 'Martes'),
+                ('wednesday', 'Miércoles'),
+                ('thursday', 'Jueves'),
+                ('friday', 'Viernes'),
+                ('saturday', 'Sábado'),
+                ('sunday', 'Domingo')
+            ] %}
+
+            {% for day_id, day_name in days %}
+            <div class="schedule-day">
+
+                <div class="day-info">
+                    <label class="switch">
+                        <input type="checkbox" class="day-enabled" data-day="{{ day_id }}"
+                               {% if day_id not in ['saturday', 'sunday'] %}checked{% endif %}>
+                        <span class="slider"></span>
+                    </label>
+
+                    <strong>{{ day_name }}</strong>
+                </div>
+
+                <div class="day-hours" id="hours-{{ day_id }}">
+                    <input type="time" class="time-start" value="09:00">
+                    <span>hasta</span>
+                    <input type="time" class="time-end" value="18:00">
+                </div>
+
+            </div>
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <!-- BLOQUEOS -->
+    <section class="appointment-card">
+
+        <div class="section-title">
+            <i class="fas fa-calendar-times"></i>
+            <div>
+                <h2>Bloquear fechas y horarios</h2>
+                <p>Indica cuándo no estarás disponible para recibir citas.</p>
+            </div>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label for="blockedDate">Fecha</label>
+                <input type="date" id="blockedDate">
+            </div>
+
+            <div class="form-group">
+                <label for="blockedReason">Motivo (opcional)</label>
+                <input type="text" id="blockedReason" placeholder="Ej. Vacaciones, asuntos personales...">
+            </div>
+
+        </div>
+
+        <button type="button" class="secondary-button" id="addBlockedDate">
+            <i class="fas fa-plus"></i> Añadir fecha bloqueada
+        </button>
+
+        <div id="blockedDatesList" class="blocked-dates-list">
+            <p class="empty-message">Todavía no has bloqueado ninguna fecha.</p>
+        </div>
+
+    </section>
+
+    <!-- GUARDAR -->
+    <div class="appointments-save">
+        <button type="button" id="saveAppointmentSettings" class="save-button">
+            <i class="fas fa-save"></i> Guardar configuración
+        </button>
+    </div>
 
 </div>
+
+<script src="{{ url_for('static', filename='js/manage_appointments.js') }}"></script>
 
 {% endblock %}
