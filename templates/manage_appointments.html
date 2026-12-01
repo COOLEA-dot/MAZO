@@ -8,6 +8,7 @@
 
 <div class="appointments-page">
 
+    <!-- CABECERA -->
     <div class="appointments-header">
         <div>
             <span class="appointments-label">MAZO BUSINESS</span>
@@ -102,14 +103,14 @@
 
     </section>
 
-    <!-- HORARIOS -->
+    <!-- HORARIOS SEMANALES -->
     <section class="appointment-card">
 
         <div class="section-title">
             <i class="fas fa-clock"></i>
             <div>
-                <h2>Horarios disponibles</h2>
-                <p>Selecciona los días y las horas en las que aceptas citas.</p>
+                <h2>Horarios habituales</h2>
+                <p>Configura los días y las horas en las que normalmente trabajas.</p>
             </div>
         </div>
 
@@ -126,12 +127,17 @@
             ] %}
 
             {% for day_id, day_name in days %}
+
             <div class="schedule-day">
 
                 <div class="day-info">
                     <label class="switch">
-                        <input type="checkbox" class="day-enabled" data-day="{{ day_id }}"
-                               {% if day_id not in ['saturday', 'sunday'] %}checked{% endif %}>
+                        <input
+                            type="checkbox"
+                            class="day-enabled"
+                            data-day="{{ day_id }}"
+                            {% if day_id not in ['saturday', 'sunday'] %}checked{% endif %}
+                        >
                         <span class="slider"></span>
                     </label>
 
@@ -145,52 +151,157 @@
                 </div>
 
             </div>
+
             {% endfor %}
 
         </div>
 
     </section>
 
-    <!-- BLOQUEOS -->
-    <section class="appointment-card">
+    <!-- CALENDARIO DE DÍAS FESTIVOS -->
+    <section class="appointment-card calendar-card">
 
         <div class="section-title">
-            <i class="fas fa-calendar-times"></i>
+            <i class="fas fa-calendar-alt"></i>
             <div>
-                <h2>Bloquear fechas y horarios</h2>
-                <p>Indica cuándo no estarás disponible para recibir citas.</p>
+                <h2>Calendario de días festivos</h2>
+                <p>Marca los días en los que no estarás disponible para recibir citas.</p>
             </div>
         </div>
 
-        <div class="form-grid">
+        <div class="calendar-information">
+            <i class="fas fa-info-circle"></i>
+            <p>
+                Los días que no marques conservarán automáticamente tu horario habitual.
+                Solo se bloquearán las fechas que selecciones y guardes.
+            </p>
+        </div>
 
-            <div class="form-group">
-                <label for="blockedDate">Fecha</label>
-                <input type="date" id="blockedDate">
+        <!-- NAVEGACIÓN DEL CALENDARIO -->
+        <div class="calendar-navigation">
+
+            <button type="button" id="previousMonth" class="calendar-nav-button"
+                    aria-label="Mes anterior">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+
+            <h3 id="calendarMonthYear" aria-live="polite">
+                Cargando calendario...
+            </h3>
+
+            <button type="button" id="nextMonth" class="calendar-nav-button"
+                    aria-label="Mes siguiente">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+
+        </div>
+
+        <!-- DÍAS DE LA SEMANA -->
+        <div class="calendar-weekdays">
+            <span>Lun</span>
+            <span>Mar</span>
+            <span>Mié</span>
+            <span>Jue</span>
+            <span>Vie</span>
+            <span>Sáb</span>
+            <span>Dom</span>
+        </div>
+
+        <!-- DÍAS DEL MES: LOS GENERARÁ JAVASCRIPT -->
+        <div id="appointmentsCalendar" class="appointments-calendar"
+             aria-label="Calendario mensual">
+        </div>
+
+        <!-- LEYENDA -->
+        <div class="calendar-legend">
+
+            <div class="legend-item">
+                <span class="legend-color normal-day"></span>
+                <span>Horario normal</span>
             </div>
 
-            <div class="form-group">
-                <label for="blockedReason">Motivo (opcional)</label>
-                <input type="text" id="blockedReason" placeholder="Ej. Vacaciones, asuntos personales...">
+            <div class="legend-item">
+                <span class="legend-color holiday-day"></span>
+                <span>Festivo</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-color vacation-day"></span>
+                <span>Vacaciones</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-color unavailable-day"></span>
+                <span>No disponible</span>
             </div>
 
         </div>
 
-        <button type="button" class="secondary-button" id="addBlockedDate">
-            <i class="fas fa-plus"></i> Añadir fecha bloqueada
-        </button>
+        <!-- SELECCIÓN DE FECHAS -->
+        <div class="calendar-selection">
 
-        <div id="blockedDatesList" class="blocked-dates-list">
-            <p class="empty-message">Todavía no has bloqueado ninguna fecha.</p>
+            <h3>Gestionar días seleccionados</h3>
+
+            <p>
+                Selecciona uno o varios días del calendario para indicar cuándo no trabajarás.
+            </p>
+
+            <div class="form-group">
+                <label for="calendarDayType">Tipo de bloqueo</label>
+
+                <select id="calendarDayType">
+                    <option value="holiday">Festivo</option>
+                    <option value="vacation">Vacaciones</option>
+                    <option value="unavailable">No disponible</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="calendarDayNote">Nota (opcional)</label>
+
+                <input
+                    type="text"
+                    id="calendarDayNote"
+                    maxlength="255"
+                    placeholder="Ej. Vacaciones de Navidad"
+                >
+            </div>
+
+            <div class="calendar-selected-info" id="calendarSelectedInfo"
+                 aria-live="polite">
+                No has seleccionado ningún día.
+            </div>
+
+            <div class="calendar-actions">
+
+                <button type="button" id="markCalendarDates" class="secondary-button">
+                    <i class="fas fa-calendar-times"></i>
+                    Marcar días seleccionados
+                </button>
+
+                <button type="button" id="removeCalendarDates" class="secondary-button">
+                    <i class="fas fa-undo"></i>
+                    Eliminar días festivos
+                </button>
+
+                <button type="button" id="clearCalendarSelection" class="calendar-clear-button">
+                    Limpiar selección
+                </button>
+
+            </div>
+
         </div>
 
     </section>
 
     <!-- GUARDAR -->
     <div class="appointments-save">
+
         <button type="button" id="saveAppointmentSettings" class="save-button">
-            <i class="fas fa-save"></i> Guardar configuración
+            <i class="fas fa-save"></i>
+            Guardar configuración
         </button>
+
     </div>
 
 </div>

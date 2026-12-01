@@ -206,6 +206,7 @@ class User(db.Model, UserMixin):
             return False
         return check_password_hash(self.password_hash, password)
 
+
 class UserToken(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
@@ -213,6 +214,66 @@ class UserToken(db.Model):
 
     user = db.relationship('User', backref=db.backref('tokens', lazy=True))
 
+# ==========================================
+# MAZO CITAS - DÍAS FESTIVOS Y NO LABORABLES
+# ==========================================
+
+class AppointmentDayOff(db.Model):
+    __tablename__ = 'appointment_days_off'
+
+    __table_args__ = (
+        UniqueConstraint(
+            'user_id',
+            'date',
+            name='uq_appointment_day_off_user_date'
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True
+    )
+
+    date = db.Column(
+        db.Date,
+        nullable=False,
+        index=True
+    )
+
+    # holiday | vacation | unavailable
+    reason_type = db.Column(
+        db.String(30),
+        nullable=False,
+        default='unavailable'
+    )
+
+    note = db.Column(
+        db.String(255),
+        nullable=True
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    user = db.relationship(
+        'User',
+        backref=db.backref(
+            'appointment_days_off',
+            lazy=True,
+            cascade='all, delete-orphan'
+        )
+    )
+
+    def __repr__(self):
+        return f'<AppointmentDayOff {self.user_id} - {self.date}>'
+    
 class UserCV(db.Model):
     __tablename__ = 'user_cvs'
 

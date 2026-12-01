@@ -1,3 +1,7 @@
+/* =====================================================
+   PÁGINA PRINCIPAL
+===================================================== */
+
 .appointments-page {
     max-width: 1000px;
     margin: 35px auto;
@@ -42,6 +46,11 @@
     white-space: nowrap;
 }
 
+
+/* =====================================================
+   TARJETAS
+===================================================== */
+
 .appointment-card {
     background: white;
     border: 1px solid #eaeaea;
@@ -74,6 +83,7 @@
     color: #16a34a;
     border-radius: 12px;
     font-size: 19px;
+    flex-shrink: 0;
 }
 
 .section-title h2,
@@ -87,7 +97,10 @@
     margin: 0;
 }
 
-/* INTERRUPTOR */
+
+/* =====================================================
+   INTERRUPTOR
+===================================================== */
 
 .switch {
     position: relative;
@@ -141,7 +154,10 @@
     font-size: 13px;
 }
 
-/* FORMULARIOS */
+
+/* =====================================================
+   FORMULARIOS
+===================================================== */
 
 .form-grid {
     display: grid;
@@ -171,12 +187,22 @@
     box-sizing: border-box;
 }
 
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .10);
+}
+
 .form-group small {
     color: #888;
     font-size: 12px;
 }
 
-/* HORARIOS */
+
+/* =====================================================
+   HORARIOS SEMANALES
+===================================================== */
 
 .schedule-list {
     display: flex;
@@ -225,7 +251,304 @@
     pointer-events: none;
 }
 
-/* BOTONES */
+
+/* =====================================================
+   CALENDARIO MAZO CITAS
+===================================================== */
+
+.appointments-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 20px;
+}
+
+
+/* NAVEGACIÓN DEL CALENDARIO */
+
+.calendar-navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.calendar-navigation h3 {
+    font-size: 19px;
+    font-weight: 800;
+    text-align: center;
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.calendar-navigation button {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #e5e5e5;
+    background: #fff;
+    border-radius: 10px;
+    color: #333;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.calendar-navigation button:hover {
+    background: #f0fdf4;
+    border-color: #16a34a;
+    color: #16a34a;
+}
+
+
+/* DÍAS DE LA SEMANA */
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 15px;
+}
+
+.calendar-weekdays div {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #888;
+    padding: 10px 0;
+}
+
+
+/* CASILLAS DEL CALENDARIO */
+
+.calendar-day {
+    min-width: 0;
+    min-height: 65px;
+    border: 1px solid #eee;
+    border-radius: 11px;
+    background: #fff;
+    color: #333;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.calendar-day:hover:not(:disabled) {
+    border-color: #16a34a;
+    background: #f0fdf4;
+}
+
+.calendar-day.empty-day {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+
+/* DÍA ACTUAL */
+
+.calendar-day.today {
+    border: 2px solid #16a34a;
+    color: #15803d;
+}
+
+
+/* DÍA SELECCIONADO */
+
+.calendar-day.selected-day {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: white;
+}
+
+
+/* FESTIVOS */
+
+.calendar-day.holiday-day {
+    background: #fee2e2;
+    border-color: #fecaca;
+    color: #dc2626;
+}
+
+
+/* VACACIONES */
+
+.calendar-day.vacation-day {
+    background: #ffedd5;
+    border-color: #fed7aa;
+    color: #c2410c;
+}
+
+
+/* NO DISPONIBLE */
+
+.calendar-day.unavailable-day {
+    background: #e5e7eb;
+    border-color: #d1d5db;
+    color: #4b5563;
+}
+
+
+/* SELECCIÓN SOBRE DÍAS ESPECIALES */
+
+.calendar-day.selected-day.holiday-day,
+.calendar-day.selected-day.vacation-day,
+.calendar-day.selected-day.unavailable-day {
+    background: #16a34a;
+    border: 2px solid #15803d;
+    color: white;
+}
+
+
+/* DÍAS ANTERIORES */
+
+.calendar-day.past-day {
+    background: #f7f7f7;
+    color: #c5c5c5;
+    border-color: #eee;
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+
+/* =====================================================
+   LEYENDA
+===================================================== */
+
+.calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 25px;
+    padding: 15px;
+    background: #fafafa;
+    border-radius: 10px;
+}
+
+.calendar-legend div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #666;
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.normal-day {
+    background: #16a34a;
+}
+
+.holiday-day {
+    background: #ef4444;
+}
+
+.vacation-day {
+    background: #f97316;
+}
+
+.unavailable-day {
+    background: #9ca3af;
+}
+
+
+/* =====================================================
+   SELECCIÓN DE FECHAS
+===================================================== */
+
+.calendar-selection {
+    margin-top: 25px;
+    padding: 20px;
+    background: #f9fafb;
+    border: 1px solid #eee;
+    border-radius: 12px;
+}
+
+.calendar-selection h3 {
+    font-size: 16px;
+    margin: 0 0 15px;
+}
+
+.calendar-information {
+    font-size: 13px;
+    color: #777;
+    margin-bottom: 20px;
+}
+
+.calendar-selection .form-group {
+    margin-bottom: 15px;
+}
+
+.calendar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.calendar-actions button {
+    padding: 12px 17px;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+
+/* BOTÓN MARCAR */
+
+.mark-calendar-button {
+    background: #16a34a;
+    color: white;
+    border: 1px solid #16a34a;
+}
+
+.mark-calendar-button:hover {
+    background: #15803d;
+}
+
+
+/* BOTÓN ELIMINAR */
+
+.remove-calendar-button {
+    background: #fff;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.remove-calendar-button:hover {
+    background: #fef2f2;
+}
+
+
+/* BOTÓN LIMPIAR */
+
+.clear-calendar-button {
+    background: #f3f4f6;
+    color: #555;
+    border: 1px solid #e5e7eb;
+}
+
+.clear-calendar-button:hover {
+    background: #e5e7eb;
+}
+
+
+/* BOTONES DESACTIVADOS */
+
+.calendar-actions button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+
+/* =====================================================
+   BOTONES GENERALES
+===================================================== */
 
 .secondary-button {
     padding: 12px 17px;
@@ -235,33 +558,6 @@
     border-radius: 9px;
     font-weight: 700;
     cursor: pointer;
-}
-
-.blocked-dates-list {
-    margin-top: 20px;
-}
-
-.empty-message {
-    color: #999;
-    font-size: 13px;
-}
-
-.blocked-date-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px;
-    background: #f8f8f8;
-    border-radius: 9px;
-    margin-bottom: 8px;
-}
-
-.remove-blocked-date {
-    border: none;
-    background: transparent;
-    color: #dc2626;
-    cursor: pointer;
-    font-weight: 700;
 }
 
 .appointments-save {
@@ -287,7 +583,10 @@
     transform: translateY(-2px);
 }
 
-/* MÓVIL */
+
+/* =====================================================
+   MÓVIL
+===================================================== */
 
 @media (max-width: 650px) {
 
@@ -334,4 +633,48 @@
     .save-button {
         width: 100%;
     }
+
+    .appointments-calendar {
+        gap: 5px;
+    }
+
+    .calendar-weekdays {
+        gap: 5px;
+    }
+
+    .calendar-weekdays div {
+        font-size: 10px;
+        padding: 8px 0;
+    }
+
+    .calendar-day {
+        min-height: 43px;
+        font-size: 13px;
+        border-radius: 8px;
+    }
+
+    .calendar-navigation h3 {
+        font-size: 16px;
+    }
+
+    .calendar-legend {
+        gap: 12px;
+    }
+
+    .calendar-legend div {
+        font-size: 11px;
+    }
+
+    .calendar-selection {
+        padding: 15px;
+    }
+
+    .calendar-actions {
+        flex-direction: column;
+    }
+
+    .calendar-actions button {
+        width: 100%;
+    }
+
 }
