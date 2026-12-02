@@ -218,8 +218,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
-    padding: 17px 0;
+    gap: 20px;
+    padding: 20px 0;
     border-bottom: 1px solid #eee;
 }
 
@@ -234,28 +234,64 @@
     min-width: 130px;
 }
 
-.day-hours {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.day-info strong {
+    font-size: 14px;
+    color: #333;
 }
 
-.day-hours input {
+.day-hours {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.schedule-period {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.schedule-period > label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #777;
+}
+
+.schedule-time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.schedule-time-inputs input {
+    width: 112px;
+    min-width: 0;
     padding: 10px;
     border: 1px solid #ddd;
     border-radius: 8px;
+    background: white;
+    color: #333;
+    font-size: 13px;
+    box-sizing: border-box;
 }
 
-.day-hours span {
+.schedule-time-inputs input:focus {
+    outline: none;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .10);
+}
+
+.schedule-time-inputs span {
     color: #888;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .day-hours.disabled {
     opacity: .35;
     pointer-events: none;
 }
-
 
 /* =====================================================
    INFORMACIÓN DEL CALENDARIO
