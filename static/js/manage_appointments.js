@@ -9,13 +9,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (enabled && status) {
 
-        enabled.addEventListener("change", function () {
+        function updateActivationStatus() {
 
             status.innerHTML = enabled.checked
                 ? '<i class="fas fa-check-circle"></i> Las reservas están activadas.'
                 : '<i class="fas fa-info-circle"></i> Las reservas están desactivadas.';
 
-        });
+        }
+
+        enabled.addEventListener("change", updateActivationStatus);
+
+        updateActivationStatus();
 
     }
 
@@ -29,23 +33,23 @@ document.addEventListener("DOMContentLoaded", function () {
         const day = checkbox.dataset.day;
         const hours = document.getElementById("hours-" + day);
 
-        if (hours) {
-            hours.classList.toggle("disabled", !checkbox.checked);
-        }
-
-        checkbox.addEventListener("change", function () {
+        function updateDayHours() {
 
             if (hours) {
                 hours.classList.toggle("disabled", !checkbox.checked);
             }
 
-        });
+        }
+
+        checkbox.addEventListener("change", updateDayHours);
+
+        updateDayHours();
 
     });
 
 
     // =====================================================
-    // 3. CALENDARIO DE MAZO CITAS
+    // 3. ELEMENTOS DEL CALENDARIO
     // =====================================================
 
     const calendar = document.getElementById("appointmentsCalendar");
@@ -54,29 +58,27 @@ document.addEventListener("DOMContentLoaded", function () {
     const previousMonth = document.getElementById("previousMonth");
     const nextMonth = document.getElementById("nextMonth");
 
-    const dayType = document.getElementById("calendarDayType");
-    const dayNote = document.getElementById("calendarDayNote");
-
     const selectedInfo = document.getElementById("calendarSelectedInfo");
 
-    const markButton = document.getElementById("markCalendarDates");
-    const removeButton = document.getElementById("removeCalendarDates");
-    const clearButton = document.getElementById("clearCalendarSelection");
+    const legendOptions = document.querySelectorAll(".legend-option");
+
+    const saveButton = document.getElementById("saveAppointmentSettings");
 
 
-    // Comprobar que el calendario existe
+    // Comprobar que existen los elementos necesarios
+
     if (
         !calendar ||
         !monthYear ||
         !previousMonth ||
         !nextMonth ||
-        !dayType ||
-        !markButton ||
-        !removeButton ||
-        !clearButton
+        legendOptions.length === 0
     ) {
+
         console.warn("No se han encontrado todos los elementos del calendario.");
+
         return;
+
     }
 
 
@@ -88,14 +90,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
     today.setHours(0, 0, 0, 0);
 
+
     let currentMonth = new Date(
         today.getFullYear(),
         today.getMonth(),
         1
     );
 
-    // Fechas seleccionadas por el usuario
-    let selectedDates = new Set();
+
+    // Tipo de color seleccionado inicialmente
+
+    let selectedType = "normal";
+
+
+    // Almacena las fechas especiales
+
+    let daysOff = {};
+
 
     /*
         Estructura de los días especiales:
@@ -103,52 +114,60 @@ document.addEventListener("DOMContentLoaded", function () {
         {
             "2026-12-25": {
                 reason_type: "holiday",
-                note: "Navidad"
+                note: ""
+            },
+
+            "2026-12-26": {
+                reason_type: "vacation",
+                note: ""
             }
         }
 
-        También se pueden cargar inicialmente desde Flask
-        mediante window.APPOINTMENT_DAYS_OFF.
+        Los días que no aparecen en daysOff
+        conservan automáticamente su horario habitual.
     */
 
-    let daysOff = {};
+
+    // =====================================================
+    // 5. CARGAR FECHAS INICIALES
+    // =====================================================
 
     const initialDaysOff = window.APPOINTMENT_DAYS_OFF || [];
 
     initialDaysOff.forEach(function (item) {
 
-        if (item.date) {
-
-            daysOff[item.date] = {
-                reason_type: item.reason_type,
-                note: item.note || ""
-            };
-
+        if (!item.date) {
+            return;
         }
+
+        // Admitir tanto YYYY-MM-DD como fechas ISO completas
+
+        const dateString = String(item.date).substring(0, 10);
+
+        daysOff[dateString] = {
+
+            reason_type: item.reason_type || "unavailable",
+
+            note: item.note || ""
+
+        };
 
     });
 
 
     // =====================================================
-    // 5. FUNCIONES AUXILIARES
+    // 6. FUNCIONES AUXILIARES
     // =====================================================
 
     function formatDate(date) {
 
         const year = date.getFullYear();
+
         const month = String(date.getMonth() + 1).padStart(2, "0");
+
         const day = String(date.getDate()).padStart(2, "0");
 
         return `${year}-${month}-${day}`;
-
-    }
-
-
-    function formatDateSpanish(dateString) {
-
-        const parts = dateString.split("-");
-
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
 
     }
 
@@ -160,89 +179,220 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    function getReasonLabel(reason) {
+    function getReasonLabel(type) {
 
         const labels = {
+
+            normal: "Horario normal",
+
             holiday: "Festivo",
+
             vacation: "Vacaciones",
+
             unavailable: "No disponible"
+
         };
 
-        return labels[reason] || "No disponible";
+        return labels[type] || "Horario normal";
 
     }
 
 
     // =====================================================
-    // 6. DIBUJAR CALENDARIO
+    // 7. SELECCIONAR COLOR EN LA LEYENDA
+    // =====================================================
+
+    legendOptions.forEach(function (option) {
+
+        option.addEventListener("click", function () {
+
+            selectedType = option.dataset.calendarType;
+
+
+            // Actualizar botón activo
+
+            legendOptions.forEach(function (item) {
+
+                item.classList.remove("active");
+
+                item.setAttribute("aria-pressed", "false");
+
+            });
+
+
+            option.classList.add("active");
+
+            option.setAttribute("aria-pressed", "true");
+
+
+            updateSelectedInfo();
+
+        });
+
+    });
+
+
+    // =====================================================
+    // 8. INFORMACIÓN DEL COLOR SELECCIONADO
+    // =====================================================
+
+    function updateSelectedInfo() {
+
+        if (!selectedInfo) {
+            return;
+        }
+
+        selectedInfo.textContent =
+            "Herramienta seleccionada: " +
+            getReasonLabel(selectedType) +
+            ". Pulsa sobre los días que quieras modificar.";
+
+    }
+
+
+    // =====================================================
+    // 9. APLICAR COLOR A UN DÍA
+    // =====================================================
+
+    function paintDay(dateString) {
+
+        // HORARIO NORMAL
+        // Eliminar cualquier bloqueo existente
+
+        if (selectedType === "normal") {
+
+            delete daysOff[dateString];
+
+        }
+
+        // FESTIVO, VACACIONES O NO DISPONIBLE
+
+        else {
+
+            daysOff[dateString] = {
+
+                reason_type: selectedType,
+
+                note: ""
+
+            };
+
+        }
+
+
+        // Actualizar calendario
+
+        renderCalendar();
+
+
+        // Actualizar información
+
+        updateSelectedInfo();
+
+    }
+
+
+    // =====================================================
+    // 10. DIBUJAR CALENDARIO
     // =====================================================
 
     function renderCalendar() {
 
         calendar.innerHTML = "";
 
+
         const year = currentMonth.getFullYear();
+
         const month = currentMonth.getMonth();
 
+
+        // Mostrar mes y año
+
         const monthName = currentMonth.toLocaleDateString("es-ES", {
+
             month: "long",
+
             year: "numeric"
+
         });
+
 
         monthYear.textContent =
             monthName.charAt(0).toUpperCase() + monthName.slice(1);
 
 
-        // Primer día del mes
+        // Primer y último día del mes
+
         const firstDay = new Date(year, month, 1);
 
-        // Último día del mes
         const lastDay = new Date(year, month + 1, 0);
 
-        // Adaptar la semana para que empiece en lunes
+
+        // La semana empieza en lunes
+
         let startingDay = firstDay.getDay();
 
         startingDay = startingDay === 0 ? 6 : startingDay - 1;
 
 
-        // Espacios vacíos antes del primer día
+        // =================================================
+        // ESPACIOS VACÍOS ANTES DEL PRIMER DÍA
+        // =================================================
+
         for (let i = 0; i < startingDay; i++) {
 
             const emptyCell = document.createElement("div");
 
             emptyCell.className = "calendar-day empty-day";
 
+            emptyCell.setAttribute("aria-hidden", "true");
+
             calendar.appendChild(emptyCell);
 
         }
 
 
-        // Generar los días del mes
+        // =================================================
+        // GENERAR DÍAS DEL MES
+        // =================================================
+
         for (let day = 1; day <= lastDay.getDate(); day++) {
 
             const date = new Date(year, month, day);
 
             const dateString = formatDate(date);
 
+
             const dayElement = document.createElement("button");
 
             dayElement.type = "button";
+
             dayElement.className = "calendar-day";
+
             dayElement.textContent = day;
 
             dayElement.dataset.date = dateString;
 
 
-            // Días anteriores a hoy
+            // ---------------------------------------------
+            // DÍAS ANTERIORES A HOY
+            // ---------------------------------------------
+
             if (isPastDate(dateString)) {
 
                 dayElement.classList.add("past-day");
+
                 dayElement.disabled = true;
+
+                dayElement.title = "No puedes modificar fechas pasadas.";
 
             }
 
 
-            // Día actual
+            // ---------------------------------------------
+            // DÍA ACTUAL
+            // ---------------------------------------------
+
             if (dateString === formatDate(today)) {
 
                 dayElement.classList.add("today");
@@ -250,34 +400,36 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
 
-            // Día seleccionado
-            if (selectedDates.has(dateString)) {
+            // ---------------------------------------------
+            // APLICAR COLOR SEGÚN EL TIPO DE DÍA
+            // ---------------------------------------------
 
-                dayElement.classList.add("selected-day");
-
-            }
-
-
-            // Comprobar si es un día especial
             if (daysOff[dateString]) {
 
                 const reason = daysOff[dateString].reason_type;
+
 
                 if (reason === "holiday") {
 
                     dayElement.classList.add("holiday-day");
 
-                } else if (reason === "vacation") {
+                }
+
+                else if (reason === "vacation") {
 
                     dayElement.classList.add("vacation-day");
 
-                } else {
+                }
+
+                else if (reason === "unavailable") {
 
                     dayElement.classList.add("unavailable-day");
 
                 }
 
+
                 const note = daysOff[dateString].note;
+
 
                 dayElement.title =
                     getReasonLabel(reason) +
@@ -285,22 +437,34 @@ document.addEventListener("DOMContentLoaded", function () {
 
             }
 
+            else {
 
-            // Seleccionar o deseleccionar día
+                dayElement.title = "Horario habitual";
+
+            }
+
+
+            // ---------------------------------------------
+            // ACCESIBILIDAD
+            // ---------------------------------------------
+
+            dayElement.setAttribute(
+                "aria-label",
+                `${day} de ${monthName}: ${
+                    daysOff[dateString]
+                        ? getReasonLabel(daysOff[dateString].reason_type)
+                        : "Horario habitual"
+                }`
+            );
+
+
+            // ---------------------------------------------
+            // AL PULSAR UN DÍA, APLICAR EL COLOR
+            // ---------------------------------------------
+
             dayElement.addEventListener("click", function () {
 
-                if (selectedDates.has(dateString)) {
-
-                    selectedDates.delete(dateString);
-
-                } else {
-
-                    selectedDates.add(dateString);
-
-                }
-
-                renderCalendar();
-                updateSelectedInfo();
+                paintDay(dateString);
 
             });
 
@@ -310,45 +474,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
 
-        updateSelectedInfo();
-
     }
 
 
     // =====================================================
-    // 7. INFORMACIÓN DE LOS DÍAS SELECCIONADOS
-    // =====================================================
-
-    function updateSelectedInfo() {
-
-        const total = selectedDates.size;
-
-        if (selectedInfo) {
-
-            if (total === 0) {
-
-                selectedInfo.textContent =
-                    "Selecciona uno o varios días del calendario.";
-
-            } else {
-
-                selectedInfo.textContent =
-                    total === 1
-                        ? "Has seleccionado 1 día."
-                        : `Has seleccionado ${total} días.`;
-
-            }
-
-        }
-
-        markButton.disabled = total === 0;
-        removeButton.disabled = total === 0;
-
-    }
-
-
-    // =====================================================
-    // 8. NAVEGACIÓN ENTRE MESES
+    // 11. NAVEGACIÓN ENTRE MESES
     // =====================================================
 
     previousMonth.addEventListener("click", function () {
@@ -370,123 +500,41 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // =====================================================
-    // 9. MARCAR DÍAS COMO FESTIVOS, VACACIONES, ETC.
+    // 12. BOTÓN GUARDAR CONFIGURACIÓN
     // =====================================================
 
-    markButton.addEventListener("click", function () {
+    if (saveButton) {
 
-        if (selectedDates.size === 0) {
+        saveButton.addEventListener("click", function () {
 
-            alert("Selecciona al menos un día.");
-            return;
+            console.log("Configuración actual de MAZO Citas:");
 
-        }
+            console.log({
 
-        const selectedType = dayType.value;
+                appointmentsEnabled: enabled
+                    ? enabled.checked
+                    : false,
 
-        const note = dayNote
-            ? dayNote.value.trim()
-            : "";
+                daysOff: daysOff
 
+            });
 
-        const validTypes = [
-            "holiday",
-            "vacation",
-            "unavailable"
-        ];
-
-        if (!validTypes.includes(selectedType)) {
-
-            alert("Selecciona un tipo de día válido.");
-            return;
-
-        }
-
-
-        // Guardar las fechas seleccionadas
-        selectedDates.forEach(function (dateString) {
-
-            daysOff[dateString] = {
-                reason_type: selectedType,
-                note: note
-            };
+            alert(
+                "Los cambios están preparados, pero todavía debemos conectar el guardado con PostgreSQL."
+            );
 
         });
 
-
-        selectedDates.clear();
-
-        if (dayNote) {
-            dayNote.value = "";
-        }
-
-        renderCalendar();
-
-        alert("Las fechas se han marcado correctamente.");
-
-    });
+    }
 
 
     // =====================================================
-    // 10. ELIMINAR MARCAS Y RECUPERAR HORARIO HABITUAL
+    // 13. INICIALIZAR CALENDARIO
     // =====================================================
 
-    removeButton.addEventListener("click", function () {
-
-        if (selectedDates.size === 0) {
-
-            alert("Selecciona los días que quieres reactivar.");
-            return;
-
-        }
-
-        const datesToRemove = Array.from(selectedDates);
-
-        let removed = 0;
-
-        datesToRemove.forEach(function (dateString) {
-
-            if (daysOff[dateString]) {
-
-                delete daysOff[dateString];
-
-                removed++;
-
-            }
-
-        });
-
-
-        selectedDates.clear();
-
-        renderCalendar();
-
-        alert(
-            removed > 0
-                ? "Las fechas seleccionadas han recuperado su horario habitual."
-                : "No había fechas especiales en la selección."
-        );
-
-    });
-
-
-    // =====================================================
-    // 11. LIMPIAR SELECCIÓN
-    // =====================================================
-
-    clearButton.addEventListener("click", function () {
-
-        selectedDates.clear();
-
-        renderCalendar();
-
-    });
-
-
-    // =====================================================
-    // 12. INICIALIZAR CALENDARIO
-    // =====================================================
+    updateSelectedInfo();
 
     renderCalendar();
+
 
 });
