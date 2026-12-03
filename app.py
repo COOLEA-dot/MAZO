@@ -13,7 +13,7 @@ from flask_wtf.csrf import CSRFProtect, CSRFError, validate_csrf, generate_csrf
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 import logging
-from datetime import datetime
+from datetime import datetime, date
 from jinja2 import environment
 import uuid 
 import time
@@ -172,6 +172,9 @@ from models import (
     likes_table,
     OfferUsage,
     followers,
+    AppointmentDayOff,
+    AppointmentSettings,
+    AppointmentWeeklySchedule,
 )
 
 csrf = CSRFProtect(app)
@@ -4879,6 +4882,405 @@ def manage_appointments():
         return "No se encuentra manage_appointments.html. Revisa los logs de Render.", 500
 
     return render_template('manage_appointments.html')
+
+# ============================================================
+# MAZO CITAS - CONFIGURACIÓN Y HORARIOS
+# ============================================================
+
+APPOINTMENT_DAYS = [
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday'
+]
+
+APPOINTMENT_DURATIONS = [15, 30, 45, 60, 90, 120]
+
+BOOKING_MODES = ['manual', 'automatic']
+
+ADVANCE_BOOKING_OPTIONS = [0, 2, 12, 24, 48]
+
+BOOKING_PERIOD_OPTIONS = [7, 14, 30, 60, 90]
+
+DAY_OFF_TYPES = ['holiday', 'vacation', 'unavailable']
+
+
+def validate_appointment_time(value):
+    """
+    Comprueba que una hora tenga formato HH:MM.
+    """
+
+    if value is None or value == '':
+        return True
+
+    if not isinstance(value, str):
+        return False
+
+    try:
+        datetime.strptime(value, '%H:%M')
+        return True
+    except ValueError:
+        return False
+
+
+def validate_time_range(start, end):
+    """
+    Comprueba que los dos campos estén rellenados
+    y que la hora inicial sea anterior a la final.
+    """
+
+    if bool(start) != bool(end):
+        return False
+
+    if not start and not end:
+        return True
+
+    if not validate_appointment_time(start):
+        return False
+
+    if not validate_appointment_time(end):
+        return False
+
+    return start < end
+
+
+# ============================================================
+# GET: RECUPERAR CONFIGURACIÓN
+# ============================================================
+
+@app.route('/api/appointments/settings', methods=['GET'])
+@login_required
+def get_appointment_settings():
+
+    user_id = current_user.id
+
+    settings = AppointmentSettings.query.filter_by(
+        user_id=user_id
+    ).first()
+
+    schedules = AppointmentWeeklySchedule.query.filter_by(
+        user_id=user_id
+    ).all()
+
+    days_off = AppointmentDayOff.query.filter_by(
+        user_id=user_id
+    ).all()
+
+    schedule_data = {}
+
+    for day in schedules:
+
+        schedule_data[day.day_of_week] = {
+            'is_enabled': day.is_enabled,
+            'morning_start': day.morning_start,
+            'morning_end': day.morning_end,
+            'afternoon_start': day.afternoon_start,
+            'afternoon_end': day.afternoon_end
+        }
+
+    settings_data = None
+
+    if settings:
+
+        settings_data = {
+            'appointments_enabled': settings.appointments_enabled,
+            'appointment_duration': settings.appointment_duration,
+            'booking_mode': settings.booking_mode,
+            'advance_booking': settings.advance_booking,
+            'booking_period': settings.booking_period
+        }
+
+    days_off_data = [
+        {
+            'date': day.date.isoformat(),
+            'reason_type': day.reason_type,
+            'note': day.note
+        }
+        for day in days_off
+    ]
+
+    return jsonify({
+        'success': True,
+        'settings': settings_data,
+        'schedules': schedule_data,
+        'days_off': days_off_data
+    })
+
+
+# ============================================================
+# POST: GUARDAR CONFIGURACIÓN
+# ============================================================
+
+@app.route('/api/appointments/settings', methods=['POST'])
+@login_required
+def save_appointment_settings():
+
+    user_id = current_user.id
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            'success': False,
+            'message': 'Los datos enviados no son válidos.'
+        }), 400
+
+    try:
+
+        # ----------------------------------------------------
+        # 1. CONFIGURACIÓN GENERAL
+        # ----------------------------------------------------
+
+        appointments_enabled = data.get(
+            'appointments_enabled',
+            False
+        )
+
+        if not isinstance(appointments_enabled, bool):
+            raise ValueError('Estado de reservas no válido.')
+
+        duration = data.get('appointment_duration', 30)
+        booking_mode = data.get('booking_mode', 'manual')
+        advance_booking = data.get('advance_booking', 24)
+        booking_period = data.get('booking_period', 30)
+
+        if type(duration) is not int or duration not in APPOINTMENT_DURATIONS:
+            raise ValueError('Duración de cita no válida.')
+
+        if booking_mode not in BOOKING_MODES:
+            raise ValueError('Modo de reserva no válido.')
+
+        if type(advance_booking) is not int or advance_booking not in ADVANCE_BOOKING_OPTIONS:
+            raise ValueError('Antelación mínima no válida.')
+
+        if type(booking_period) is not int or booking_period not in BOOKING_PERIOD_OPTIONS:
+            raise ValueError('Periodo de reserva no válido.')
+
+        settings = AppointmentSettings.query.filter_by(
+            user_id=user_id
+        ).first()
+
+        if not settings:
+
+            settings = AppointmentSettings(
+                user_id=user_id
+            )
+
+            db.session.add(settings)
+
+        settings.appointments_enabled = appointments_enabled
+        settings.appointment_duration = duration
+        settings.booking_mode = booking_mode
+        settings.advance_booking = advance_booking
+        settings.booking_period = booking_period
+
+        # ----------------------------------------------------
+        # 2. HORARIOS SEMANALES
+        # ----------------------------------------------------
+
+        schedules_data = data.get('schedules', {})
+
+        if not isinstance(schedules_data, dict):
+            raise ValueError('Los horarios enviados no son válidos.')
+
+        for day_name, day_data in schedules_data.items():
+
+            if day_name not in APPOINTMENT_DAYS:
+                raise ValueError('Día de la semana no válido.')
+
+            if not isinstance(day_data, dict):
+                raise ValueError('Formato de horario incorrecto.')
+
+            is_enabled = day_data.get('is_enabled', False)
+
+            if not isinstance(is_enabled, bool):
+                raise ValueError('Estado del día no válido.')
+
+            morning_start = day_data.get('morning_start') or None
+            morning_end = day_data.get('morning_end') or None
+
+            afternoon_start = day_data.get('afternoon_start') or None
+            afternoon_end = day_data.get('afternoon_end') or None
+
+            if not all(
+                value is None or isinstance(value, str)
+                for value in [
+                    morning_start,
+                    morning_end,
+                    afternoon_start,
+                    afternoon_end
+                ]
+            ):
+                raise ValueError('Formato de hora no válido.')
+
+            # Comprobar franjas
+
+            if not validate_time_range(
+                morning_start,
+                morning_end
+            ):
+                raise ValueError(
+                    f'Horario de mañana incorrecto: {day_name}.'
+                )
+
+            if not validate_time_range(
+                afternoon_start,
+                afternoon_end
+            ):
+                raise ValueError(
+                    f'Horario de tarde incorrecto: {day_name}.'
+                )
+
+            if is_enabled:
+
+                if not morning_start and not afternoon_start:
+                    raise ValueError(
+                        f'El día {day_name} está activo pero no tiene horario.'
+                    )
+
+                if morning_end and afternoon_start:
+
+                    if afternoon_start < morning_end:
+                        raise ValueError(
+                            f'Las franjas horarias se solapan: {day_name}.'
+                        )
+
+            schedule = AppointmentWeeklySchedule.query.filter_by(
+                user_id=user_id,
+                day_of_week=day_name
+            ).first()
+
+            if not schedule:
+
+                schedule = AppointmentWeeklySchedule(
+                    user_id=user_id,
+                    day_of_week=day_name
+                )
+
+                db.session.add(schedule)
+
+            schedule.is_enabled = is_enabled
+            schedule.morning_start = morning_start
+            schedule.morning_end = morning_end
+            schedule.afternoon_start = afternoon_start
+            schedule.afternoon_end = afternoon_end
+
+        # ----------------------------------------------------
+        # 3. DÍAS ESPECIALES
+        # ----------------------------------------------------
+
+        if 'days_off' in data:
+
+            days_off_data = data.get('days_off')
+
+            if not isinstance(days_off_data, list):
+                raise ValueError('Los días especiales no son válidos.')
+
+            today = date.today()
+
+            # Fechas futuras o actuales que se deben conservar.
+            existing_days = AppointmentDayOff.query.filter(
+                AppointmentDayOff.user_id == user_id,
+                AppointmentDayOff.date >= today
+            ).all()
+
+            existing_by_date = {
+                item.date: item
+                for item in existing_days
+            }
+
+            received_dates = set()
+
+            for item in days_off_data:
+
+                if not isinstance(item, dict):
+                    raise ValueError('Formato de día especial incorrecto.')
+
+                date_string = item.get('date')
+                reason_type = item.get('reason_type')
+                note = item.get('note')
+
+                try:
+                    special_date = date.fromisoformat(date_string)
+                except (ValueError, TypeError):
+                    raise ValueError('Fecha especial no válida.')
+
+                if special_date < today:
+                    raise ValueError('No puedes modificar fechas pasadas.')
+
+                if reason_type not in DAY_OFF_TYPES:
+                    raise ValueError('Tipo de día especial no válido.')
+
+                if note is not None and not isinstance(note, str):
+                    raise ValueError('La nota no es válida.')
+
+                if note and len(note) > 255:
+                    raise ValueError('La nota no puede superar 255 caracteres.')
+
+                if special_date in received_dates:
+                    raise ValueError('Hay fechas especiales duplicadas.')
+
+                received_dates.add(special_date)
+
+                existing = existing_by_date.get(special_date)
+
+                if existing:
+
+                    existing.reason_type = reason_type
+                    existing.note = note
+
+                else:
+
+                    db.session.add(
+                        AppointmentDayOff(
+                            user_id=user_id,
+                            date=special_date,
+                            reason_type=reason_type,
+                            note=note
+                        )
+                    )
+
+            # Eliminar los días futuros que ya no están seleccionados.
+            for existing in existing_days:
+
+                if existing.date not in received_dates:
+                    db.session.delete(existing)
+
+        # ----------------------------------------------------
+        # 4. GUARDAR EN POSTGRESQL
+        # ----------------------------------------------------
+
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Configuración de MAZO Citas guardada correctamente.'
+        })
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        return jsonify({
+            'success': False,
+            'message': str(error)
+        }), 400
+
+    except Exception:
+
+        db.session.rollback()
+
+        app.logger.exception(
+            'Error guardando configuración de MAZO Citas'
+        )
+
+        return jsonify({
+            'success': False,
+            'message': 'Ha ocurrido un error al guardar la configuración.'
+        }), 500
 
 @app.route('/product/<int:product_id>')
 def view_product(product_id):
