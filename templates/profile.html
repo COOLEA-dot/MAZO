@@ -136,22 +136,45 @@
             </div>
 
             <!-- 📅 MAZO CITAS -->
-            {% if is_owner %}
-                <div class="appointments-owner-section">
-                    <a href="{{ url_for('manage_appointments') }}"
-                        class="btn-create-appointments">
-                        <span class="appointments-icon">
-                            <i class="fas fa-calendar-plus"></i>
-                        </span>
-                        <span class="appointments-text">
-                            <strong>{{ _('Configurar MAZO Citas') }}</strong>
-                            <small>{{ _('Permite que otros usuarios reserven citas contigo') }}</small>
-                        </span>
-                            <i class="fas fa-chevron-right appointments-arrow"></i>
-                    </a>
-                 </div>
-            {% endif %}
 
+{% if is_owner %}
+
+    <div class="appointments-owner-section">
+        <a href="{{ url_for('manage_appointments') }}"
+           class="btn-create-appointments">
+
+            <span class="appointments-icon">
+                <i class="fas fa-calendar-plus"></i>
+            </span>
+
+            <span class="appointments-text">
+                <strong>{{ _('Configurar MAZO Citas') }}</strong>
+                <small>{{ _('Permite que otros usuarios reserven citas contigo') }}</small>
+            </span>
+
+            <i class="fas fa-chevron-right appointments-arrow"></i>
+        </a>
+    </div>
+
+{% elif appointments_enabled %}
+
+    <div class="appointments-owner-section">
+        <a href="#" class="btn-create-appointments">
+
+            <span class="appointments-icon">
+                <i class="fas fa-calendar-check"></i>
+            </span>
+
+            <span class="appointments-text">
+                <strong>{{ _('Reservar una cita') }}</strong>
+                <small>{{ _('Consulta la disponibilidad de este profesional') }}</small>
+            </span>
+
+            <i class="fas fa-chevron-right appointments-arrow"></i>
+        </a>
+    </div>
+
+{% endif %}
             <!-- 🔵 Contadores de seguidores -->
             <div class="follow-container">
                 <div class="follow-stats">

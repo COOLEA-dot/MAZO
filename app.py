@@ -4749,6 +4749,15 @@ def profile(username):
     if not user:
         flash('Usuario no encontrado', 'error')
         return redirect(url_for('home'))
+    # 📅 Comprobar si el usuario tiene MAZO Citas activado
+    appointment_settings = AppointmentSettings.query.filter_by(
+        user_id=user.id
+    ).first()
+
+    appointments_enabled = (
+        appointment_settings is not None
+        and appointment_settings.appointments_enabled
+    )
 
     form = OpinionForm()
 
@@ -4841,7 +4850,8 @@ def profile(username):
         liked_videos=liked_videos,  # ❤️ NUEVO
         products=products,
         report_form=report_form,
-        block_form=block_form
+        block_form=block_form,
+        appointments_enabled=appointments_enabled
     )
 
 
