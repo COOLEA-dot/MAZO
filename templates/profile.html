@@ -1,511 +1,513 @@
-{% extends 'base.html' %}
+    {% extends 'base.html' %}
 
-{% block title %}{{ _('Perfil de Usuario') }}{% endblock %}
+    {% block title %}{{ _('Perfil de Usuario') }}{% endblock %}
 
-{% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
-<script src="{{ url_for('static', filename='js/opinions.js') }}"></script>
-<script src="{{ url_for('static', filename='js/share.js') }}" defer></script>
-{% if request.args.get('cv_created') == '1' %}
+    {% block content %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <script src="{{ url_for('static', filename='js/opinions.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/share.js') }}" defer></script>
+    {% if request.args.get('cv_created') == '1' %}
 
-<div class="cv-success-message">
+    <div class="cv-success-message">
 
-    <div class="cv-success-icon">
-        ✅
+        <div class="cv-success-icon">
+            ✅
+        </div>
+
+        <div>
+
+            <h3>
+                {{ _('CV creado exitosamente') }}
+            </h3>
+
+            <p>
+                {{ _('Tu perfil profesional ya está disponible.') }}
+            </p>
+
+        </div>
+
     </div>
 
-    <div>
+    {% endif %}
+    {% if current_user.is_authenticated and current_user.id == user.id %}
+        <a href="{{ url_for('settings') }}" class="settings-icon" title="Configuración">⚙️</a>
+    {% endif %}
+    <div class="profile-container">
+        <!-- 🔹 Información del usuario -->
+        <div class="profile-header">
+            {% if current_user.id != user.id %}
+                <div class="action-buttons">
+                    <a href="{{ url_for('chat_with_user', recipient_identifier=user.username) }}" class="btn-send-message" title="Abrir chat con {{ user.username }}">✉️</a>
+                    <a href="javascript:void(0)" class="btn-reviews" title="Ver Opiniones">⭐</a>
+                </div>
+            {% endif %}
+            <img src="{{ url_for('static', filename=user.profile_pic if user.profile_pic else 'profile_pics/default.jpg') }}" 
+                alt="Foto de perfil" class="profile-pic">
+            {# Define is_owner una sola vez #}
 
-        <h3>
-            {{ _('CV creado exitosamente') }}
-        </h3>
-
-        <p>
-            {{ _('Tu perfil profesional ya está disponible.') }}
-        </p>
-
-    </div>
-
-</div>
-
-{% endif %}
-{% if current_user.is_authenticated and current_user.id == user.id %}
-    <a href="{{ url_for('settings') }}" class="settings-icon" title="Configuración">⚙️</a>
-{% endif %}
-<div class="profile-container">
-    <!-- 🔹 Información del usuario -->
-    <div class="profile-header">
-        {% if current_user.id != user.id %}
-            <div class="action-buttons">
-                <a href="{{ url_for('chat_with_user', recipient_identifier=user.username) }}" class="btn-send-message" title="Abrir chat con {{ user.username }}">✉️</a>
-                <a href="javascript:void(0)" class="btn-reviews" title="Ver Opiniones">⭐</a>
-            </div>
-        {% endif %}
-        <img src="{{ url_for('static', filename=user.profile_pic if user.profile_pic else 'profile_pics/default.jpg') }}" 
-             alt="Foto de perfil" class="profile-pic">
-        {# Define is_owner una sola vez #}
-
-        {% set is_owner = current_user.is_authenticated and current_user.username == user.username %}
- 
-<div class="cv-actions">
-
-  {% if is_owner %}
-
-    <!-- 🟢 Crear / Editar CV Profesional -->
-    <a href="{{ url_for('edit_cv') }}"
-       class="btn-create-cv">
-
-      {% if user.cv_profile %}
-        {{ _('Editar CV') }}
-      {% else %}
-        {{ _('Crear CV') }}
-      {% endif %}
-
-    </a>
-
-    <!-- 📎 Subir CV PDF -->
-    <form action="{{ url_for('upload_cv') }}"
-          method="post"
-          enctype="multipart/form-data"
-          class="cv-form-inline">
-
-      <input type="hidden"
-             name="csrf_token"
-             value="{{ csrf_token() }}">
-
-      <input id="cv-input"
-             type="file"
-             name="cv"
-             accept=".pdf,.doc,.docx"
-             class="hidden"
-             onchange="this.form.submit()">
-
-      <label for="cv-input"
-             class="btn btn-primary cv-upload-btn">
-
-        <span>{{ _('Subir CV') }}</span>
-
-      </label>
-    </form>
-
-  {% endif %}
-
-  <!-- 👁️ Ver CV Profesional -->
-  {% if True %}
-    <a class="btn btn-secondary"
-       href="{{ url_for('view_professional_cv', username=user.username) }}">
-
-      {{ _('Ver CV Profesional') }}
-
-    </a>
-  {% endif %}
-
-  <!-- 👁️ Ver CV PDF -->
-  {% if user.cv_file %}
-    <a class="btn btn-secondary"
-       href="{{ url_for('view_cv', username=user.username) }}"
-       target="_blank"
-       rel="noopener">
-
-      {{ _('Ver CV PDF') }}
-
-    </a>
+            {% set is_owner = current_user.is_authenticated and current_user.username == user.username %}
+    
+    <div class="cv-actions">
 
     {% if is_owner %}
-      <!-- 🗑️ Borrar PDF -->
-      <form action="{{ url_for('delete_cv') }}"
+
+        <!-- 🟢 Crear / Editar CV Profesional -->
+        <a href="{{ url_for('edit_cv') }}"
+        class="btn-create-cv">
+
+        {% if user.cv_profile %}
+            {{ _('Editar CV') }}
+        {% else %}
+            {{ _('Crear CV') }}
+        {% endif %}
+
+        </a>
+
+        <!-- 📎 Subir CV PDF -->
+        <form action="{{ url_for('upload_cv') }}"
             method="post"
-            class="cv-form-inline"
-            onsubmit="return confirm('Seguro que quieres borrar tu CV?');">
+            enctype="multipart/form-data"
+            class="cv-form-inline">
 
         <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token() }}">
+                name="csrf_token"
+                value="{{ csrf_token() }}">
 
-        <button type="submit"
-                class="btn btn-danger cv-delete-btn">
+        <input id="cv-input"
+                type="file"
+                name="cv"
+                accept=".pdf,.doc,.docx"
+                class="hidden"
+                onchange="this.form.submit()">
 
-          {{ _('Borrar CV') }}
+        <label for="cv-input"
+                class="btn btn-primary cv-upload-btn">
 
-        </button>
-      </form>
+            <span>{{ _('Subir CV') }}</span>
+
+        </label>
+        </form>
+
     {% endif %}
-  {% endif %}
 
-</div>
-        </div>
+    <!-- 👁️ Ver CV Profesional -->
+    {% if True %}
+        <a class="btn btn-secondary"
+        href="{{ url_for('view_professional_cv', username=user.username) }}">
 
-        <!-- 📅 MAZO CITAS -->
-        {% if is_owner %}
-            <div class="appointments-owner-section">
+        {{ _('Ver CV Profesional') }}
 
-                <a href="{{ url_for('manage_appointments') }}"
-                    class="btn-create-appointments">
+        </a>
+    {% endif %}
 
-                    <i class="fas fa-calendar-plus"></i>
-                    {{ _('Crear citas') }}
+    <!-- 👁️ Ver CV PDF -->
+    {% if user.cv_file %}
+        <a class="btn btn-secondary"
+        href="{{ url_for('view_cv', username=user.username) }}"
+        target="_blank"
+        rel="noopener">
 
-                </a>
+        {{ _('Ver CV PDF') }}
 
-            </div>
-        {% endif %}
-
-        <!-- 🔵 Contadores de seguidores -->
-        <div class="follow-container">
-            <div class="follow-stats">
-
-                <a href="{{ url_for('profile_followers', username=user.username) }}"
-                    class="follow-link">
-                <strong>{{ user.followers.count() }}</strong> {{ _('seguidores') }}
-                </a>
-
-                <a href="{{ url_for('profile_following', username=user.username) }}"
-                    class="follow-link">
-                <strong>{{ user.followed.count() }}</strong> {{ _('siguiendo') }}
         </a>
 
-    </div>
+        {% if is_owner %}
+        <!-- 🗑️ Borrar PDF -->
+        <form action="{{ url_for('delete_cv') }}"
+                method="post"
+                class="cv-form-inline"
+                onsubmit="return confirm('Seguro que quieres borrar tu CV?');">
 
+            <input type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}">
 
-            {% if current_user.is_authenticated and current_user.id != user.id %}
-                {% if current_user in user.followers %}
-                    <form action="{{ url_for('unfollow_user', user_id=user.id) }}" method="POST">
-                        {{ form.hidden_tag() }}
-                        <button type="submit" class="btn-unfollow">{{ _('Dejar de seguir') }}</button>
-                    </form>
-                {% else %}
-                    <form action="{{ url_for('follow_user', user_id=user.id) }}" method="POST">
-                        {{ form.hidden_tag() }}
-                        <button type="submit" class="btn-follow">{{ _('Seguir') }}</button>
-                    </form>
-                {% endif %}
-            {% endif %} 
-        </div>
-        {% if current_user.is_authenticated and current_user.id != user.id %}
-        <div class="extra-actions">
+            <button type="submit"
+                    class="btn btn-danger cv-delete-btn">
 
-            <!-- 🚩 REPORTAR -->
-            <button onclick="reportUser('{{ user.id }}')" class="btn-report">
-                🚩
+            {{ _('Borrar CV') }}
+
             </button>
-
-            <!-- 🚫 BLOQUEAR -->
-            <button onclick="blockUser('{{ user.id }}')" class="btn-block">
-                🚫
-            </button>
-
-        </div>
-
-        {% endif %}
-        <div class="profile-details">
-            <p><strong>{{ _('Nombre:') }}</strong> {{ user.name }}
-            {% if user.is_premium %}
-                <span class="premium-badge" title="Empresa Verificada">✔</span>
-            {% endif %}
-            </p>
-            <p><strong>{{ _('Correo:') }}</strong> {{ user.email }}</p>
-        
-            {% if user.company %}
-                <p><strong>{{ _('Empresa:') }}</strong> {{ user.company }}</p>
-            {% endif %}
-        
-            {% if user.profession %}
-                <p><strong>{{ _('Profesión:') }}</strong> {{ user.profession }}</p>
-            {% endif %}
-        
-            {% if user.description %}
-                <p><strong></strong> {{ user.description }}</p>
-            {% endif %}
-        
-            {% if user.location %}
-                <p class="location-line"><strong>📍</strong> {{ user.location }}</p>
-            {% endif %}
-
-        </div>
-
-        {% if average_rating is not none %}
-        <div class="average-rating">
-            <p> {{ average_rating | round(1) }}</p>
-        </div>
-        {% endif %}
-    </div>
-    <!-- 🔵 Sección de Opiniones -->
-    <div id="reviews-section" class="reviews-section hidden">
-        <div class="reviews-header">
-            <h3>{{ _('Opiniones de') }} {{ user.name }}</h3>
-            <span class="close-reviews">×</span>
-        </div>
-
-        <div class="reviews-list" id="reviews-list">
-            {% for opinion in opinions %}
-                <div class="review-container" id="review-{{ opinion.id }}">
-                    <div class="review-header">
-                        <div class="review-actions">
-                            {% if current_user.id == opinion.user_id %}
-                                <button class="delete-opinion-btn" data-opinion-id="{{ opinion.id }}">{{ _('Eliminar') }}</button>
-                            {% endif %}
-                        </div>
-                        
-                        <img src="{{ url_for('static', filename=opinion.user.profile_pic) if opinion.user and opinion.user.profile_pic else url_for('static', filename='profile_pics/default.jpg') }}" 
-                             alt="Foto de perfil" class="review-profile-pic">
-
-                        <div class="review-user-info">
-                            <p class="review-username">
-                                {% if opinion.user %}
-                                    <a href="{{ url_for('profile', username=opinion.user.username) }}">{{ opinion.user.name }}</a>
-                                {% else %}
-                                    <span>{{ _('Usuario desconocido') }}</span>
-                                {% endif %}
-                            </p>
-                            <p class="review-rating">⭐ {{ opinion.rating }}/10</p>
-                        </div>
-                    </div>
-                    
-                    <div class="review-content">
-                        <p class="review-text">{{ opinion.text }}</p>
-
-                        <button class="show-replies-btn" data-opinion-id="{{ opinion.id }}">{{ _('Mostrar respuestas') }}</button>
-
-                        <div class="responses hidden" id="responses-{{ opinion.id }}">
-                            {% for response in opinion.responses %}
-                                <div class="response">
-                                    <div class="response-header">
-                                        <img src="{{ url_for('static', filename=response.user.profile_pic if response.user.profile_pic else 'profile_pics/default.jpg') }}" 
-                                             alt="Foto de perfil" class="response-profile-pic">
-                                        
-                                        <div class="response-user-info">
-                                            <p class="response-username">
-                                                <a href="{{ url_for('profile', username=response.user.username) }}">{{ response.user.name }}</a>
-                                            </p>
-                                        </div>
-
-                                        {% if current_user.id == response.user_id %}
-                                            <button class="delete-response-btn" data-response-id="{{ response.id }}">Eliminar</button>
-                                        {% endif %}
-                                    </div>
-
-                                    <p class="response-text">{{ response.text }}</p>
-                                </div>
-                            {% endfor %}
-                        </div>
-
-                        {% if current_user.id != user.id %}
-                        <form class="response-form" data-opinion-id="{{ opinion.id }}" method="POST">
-                            <textarea name="response" class="response-text-input" placeholder="Responde la opinión..." required></textarea>
-                            <button type="submit" class="send-response-btn">➤</button>
-                        </form>
-                        {% endif %}
-                    </div>
-                </div>
-            {% else %}
-                <p id="no-opinions-message">{{ _('No hay opiniones aún.') }}</p>
-            {% endfor %}
-        </div>
-
-        {% if current_user.id != user.id %}
-        <form id="opinion-form" class="opinion-form-container">
-            <div class="opinion-input-group">
-                <div class="rating-container">
-                    <input type="number" name="rating" min="0" max="10" placeholder="0" required class="rating-input" />
-                    <span>/10</span>
-                </div>
-
-                <input type="text" name="opinion_text" placeholder="Escribe tu opinión..." required class="opinion-text-input" /> 
-
-                <button type="submit" class="send-opinion-btn" title="Enviar Opinión">↑</button>
-            </div>
         </form>
         {% endif %}
-    </div>
-    <!-- 🔀 Pestañas Videos / Productos -->
-<div class="profile-tabs">
-    <button class="profile-tab active" data-tab="videos">
-        {{ _('Videos') }}
-    </button>
-    <button class="profile-tab" data-tab="likes">
-        ❤️ {{ _('Likes') }}
-    </button>
-    <button class="profile-tab" data-tab="products">
-        {{ _('Productos') }}
-    </button>
-</div>
-
-<!-- 🎥 TAB VIDEOS -->
-<div id="tab-videos" class="profile-tab-content active">
-
-    <div class="video-grid">
-        {% for video in videos %}
-            <div class="video">
-                <a href="{{ url_for('view_video', video_id=video.id) }}">
-                    <video>
-                        <source src="{{ url_for('uploaded_file', filename=video.video_url) }}" type="video/mp4">
-                        {{ _('Tu navegador no soporta el video.') }}
-                    </video>
-                </a>
-
-                {% if current_user.id == user.id %}
-                    <form action="{{ url_for('delete_video', video_id=video.id) }}" method="POST">
-                        {{ form.hidden_tag() }}
-                        <button type="submit" class="delete-video-btn">
-                            {{ _('Eliminar') }}
-                        </button>
-                    </form>
-                {% endif %}
-            </div>
-        {% endfor %}
-    </div>
-
-    {% if current_user.id == user.id %}
-        <a href="{{ url_for('upload') }}" class="upload-button">
-            <i class="fas fa-upload"></i> {{ _('Subir video') }}
-        </a>
     {% endif %}
 
-</div>
-<!-- ❤️ TAB LIKES -->
-<div id="tab-likes" class="profile-tab-content hidden">
+    </div>
+            </div>
 
-    {% if liked_videos %}
+            <!-- 📅 MAZO CITAS -->
+            {% if is_owner %}
+                <div class="appointments-owner-section">
+                    <a href="{{ url_for('manage_appointments') }}"
+                        class="btn-create-appointments">
+                        <span class="appointments-icon">
+                            <i class="fas fa-calendar-plus"></i>
+                        </span>
+                        <span class="appointments-text">
+                            <strong>{{ _('Configurar MAZO Citas') }}</strong>
+                            <small>{{ _('Permite que otros usuarios reserven citas contigo') }}</small>
+                        </span>
+                            <i class="fas fa-chevron-right appointments-arrow"></i>
+                    </a>
+                 </div>
+            {% endif %}
+
+            <!-- 🔵 Contadores de seguidores -->
+            <div class="follow-container">
+                <div class="follow-stats">
+
+                    <a href="{{ url_for('profile_followers', username=user.username) }}"
+                        class="follow-link">
+                    <strong>{{ user.followers.count() }}</strong> {{ _('seguidores') }}
+                    </a>
+
+                    <a href="{{ url_for('profile_following', username=user.username) }}"
+                        class="follow-link">
+                    <strong>{{ user.followed.count() }}</strong> {{ _('siguiendo') }}
+            </a>
+
+        </div>
+
+
+                {% if current_user.is_authenticated and current_user.id != user.id %}
+                    {% if current_user in user.followers %}
+                        <form action="{{ url_for('unfollow_user', user_id=user.id) }}" method="POST">
+                            {{ form.hidden_tag() }}
+                            <button type="submit" class="btn-unfollow">{{ _('Dejar de seguir') }}</button>
+                        </form>
+                    {% else %}
+                        <form action="{{ url_for('follow_user', user_id=user.id) }}" method="POST">
+                            {{ form.hidden_tag() }}
+                            <button type="submit" class="btn-follow">{{ _('Seguir') }}</button>
+                        </form>
+                    {% endif %}
+                {% endif %} 
+            </div>
+            {% if current_user.is_authenticated and current_user.id != user.id %}
+            <div class="extra-actions">
+
+                <!-- 🚩 REPORTAR -->
+                <button onclick="reportUser('{{ user.id }}')" class="btn-report">
+                    🚩
+                </button>
+
+                <!-- 🚫 BLOQUEAR -->
+                <button onclick="blockUser('{{ user.id }}')" class="btn-block">
+                    🚫
+                </button>
+
+            </div>
+
+            {% endif %}
+            <div class="profile-details">
+                <p><strong>{{ _('Nombre:') }}</strong> {{ user.name }}
+                {% if user.is_premium %}
+                    <span class="premium-badge" title="Empresa Verificada">✔</span>
+                {% endif %}
+                </p>
+                <p><strong>{{ _('Correo:') }}</strong> {{ user.email }}</p>
+            
+                {% if user.company %}
+                    <p><strong>{{ _('Empresa:') }}</strong> {{ user.company }}</p>
+                {% endif %}
+            
+                {% if user.profession %}
+                    <p><strong>{{ _('Profesión:') }}</strong> {{ user.profession }}</p>
+                {% endif %}
+            
+                {% if user.description %}
+                    <p><strong></strong> {{ user.description }}</p>
+                {% endif %}
+            
+                {% if user.location %}
+                    <p class="location-line"><strong>📍</strong> {{ user.location }}</p>
+                {% endif %}
+
+            </div>
+
+            {% if average_rating is not none %}
+            <div class="average-rating">
+                <p> {{ average_rating | round(1) }}</p>
+            </div>
+            {% endif %}
+        </div>
+        <!-- 🔵 Sección de Opiniones -->
+        <div id="reviews-section" class="reviews-section hidden">
+            <div class="reviews-header">
+                <h3>{{ _('Opiniones de') }} {{ user.name }}</h3>
+                <span class="close-reviews">×</span>
+            </div>
+
+            <div class="reviews-list" id="reviews-list">
+                {% for opinion in opinions %}
+                    <div class="review-container" id="review-{{ opinion.id }}">
+                        <div class="review-header">
+                            <div class="review-actions">
+                                {% if current_user.id == opinion.user_id %}
+                                    <button class="delete-opinion-btn" data-opinion-id="{{ opinion.id }}">{{ _('Eliminar') }}</button>
+                                {% endif %}
+                            </div>
+                            
+                            <img src="{{ url_for('static', filename=opinion.user.profile_pic) if opinion.user and opinion.user.profile_pic else url_for('static', filename='profile_pics/default.jpg') }}" 
+                                alt="Foto de perfil" class="review-profile-pic">
+
+                            <div class="review-user-info">
+                                <p class="review-username">
+                                    {% if opinion.user %}
+                                        <a href="{{ url_for('profile', username=opinion.user.username) }}">{{ opinion.user.name }}</a>
+                                    {% else %}
+                                        <span>{{ _('Usuario desconocido') }}</span>
+                                    {% endif %}
+                                </p>
+                                <p class="review-rating">⭐ {{ opinion.rating }}/10</p>
+                            </div>
+                        </div>
+                        
+                        <div class="review-content">
+                            <p class="review-text">{{ opinion.text }}</p>
+
+                            <button class="show-replies-btn" data-opinion-id="{{ opinion.id }}">{{ _('Mostrar respuestas') }}</button>
+
+                            <div class="responses hidden" id="responses-{{ opinion.id }}">
+                                {% for response in opinion.responses %}
+                                    <div class="response">
+                                        <div class="response-header">
+                                            <img src="{{ url_for('static', filename=response.user.profile_pic if response.user.profile_pic else 'profile_pics/default.jpg') }}" 
+                                                alt="Foto de perfil" class="response-profile-pic">
+                                            
+                                            <div class="response-user-info">
+                                                <p class="response-username">
+                                                    <a href="{{ url_for('profile', username=response.user.username) }}">{{ response.user.name }}</a>
+                                                </p>
+                                            </div>
+
+                                            {% if current_user.id == response.user_id %}
+                                                <button class="delete-response-btn" data-response-id="{{ response.id }}">Eliminar</button>
+                                            {% endif %}
+                                        </div>
+
+                                        <p class="response-text">{{ response.text }}</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {% if current_user.id != user.id %}
+                            <form class="response-form" data-opinion-id="{{ opinion.id }}" method="POST">
+                                <textarea name="response" class="response-text-input" placeholder="Responde la opinión..." required></textarea>
+                                <button type="submit" class="send-response-btn">➤</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p id="no-opinions-message">{{ _('No hay opiniones aún.') }}</p>
+                {% endfor %}
+            </div>
+
+            {% if current_user.id != user.id %}
+            <form id="opinion-form" class="opinion-form-container">
+                <div class="opinion-input-group">
+                    <div class="rating-container">
+                        <input type="number" name="rating" min="0" max="10" placeholder="0" required class="rating-input" />
+                        <span>/10</span>
+                    </div>
+
+                    <input type="text" name="opinion_text" placeholder="Escribe tu opinión..." required class="opinion-text-input" /> 
+
+                    <button type="submit" class="send-opinion-btn" title="Enviar Opinión">↑</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+        <!-- 🔀 Pestañas Videos / Productos -->
+    <div class="profile-tabs">
+        <button class="profile-tab active" data-tab="videos">
+            {{ _('Videos') }}
+        </button>
+        <button class="profile-tab" data-tab="likes">
+            ❤️ {{ _('Likes') }}
+        </button>
+        <button class="profile-tab" data-tab="products">
+            {{ _('Productos') }}
+        </button>
+    </div>
+
+    <!-- 🎥 TAB VIDEOS -->
+    <div id="tab-videos" class="profile-tab-content active">
+
         <div class="video-grid">
-
-            {% for video in liked_videos %}
+            {% for video in videos %}
                 <div class="video">
                     <a href="{{ url_for('view_video', video_id=video.id) }}">
-                        <video muted preload="metadata">
+                        <video>
                             <source src="{{ url_for('uploaded_file', filename=video.video_url) }}" type="video/mp4">
                             {{ _('Tu navegador no soporta el video.') }}
                         </video>
                     </a>
+
+                    {% if current_user.id == user.id %}
+                        <form action="{{ url_for('delete_video', video_id=video.id) }}" method="POST">
+                            {{ form.hidden_tag() }}
+                            <button type="submit" class="delete-video-btn">
+                                {{ _('Eliminar') }}
+                            </button>
+                        </form>
+                    {% endif %}
                 </div>
             {% endfor %}
-
         </div>
-    {% else %}
-        <p class="no-liked-videos">
-            {{ _('Aún no hay videos con like.') }}
-        </p>
-    {% endif %}
 
-</div>
-<!-- 🛍️ TAB PRODUCTOS -->
-<div id="tab-products" class="profile-tab-content hidden">
+        {% if current_user.id == user.id %}
+            <a href="{{ url_for('upload') }}" class="upload-button">
+                <i class="fas fa-upload"></i> {{ _('Subir video') }}
+            </a>
+        {% endif %}
 
-    {% if products %}
-        <div class="products-grid">
-            {% for product in products %}
+    </div>
+    <!-- ❤️ TAB LIKES -->
+    <div id="tab-likes" class="profile-tab-content hidden">
 
-                <a href="{{ url_for('view_product', product_id=product.id) }}"
-                   class="product-link">
+        {% if liked_videos %}
+            <div class="video-grid">
 
-                    <div class="product-card">
-
-                        {% if product.images and product.images|length > 0 %}
-                            <img
-                                src="{{ url_for('static', filename='product_images/' ~ product.images[0].image) }}"
-                                alt="{{ product.title }}"
-                                class="product-image">
-                        {% else %}
-                            <img
-                                src="{{ url_for('static', filename='img/product_placeholder.png') }}"
-                                alt="{{ product.title }}"
-                                class="product-image">
-                        {% endif %}
-
-                        <h4>{{ product.title }}</h4>
-                        <p class="product-price">{{ product.price }} €</p>
-
+                {% for video in liked_videos %}
+                    <div class="video">
+                        <a href="{{ url_for('view_video', video_id=video.id) }}">
+                            <video muted preload="metadata">
+                                <source src="{{ url_for('uploaded_file', filename=video.video_url) }}" type="video/mp4">
+                                {{ _('Tu navegador no soporta el video.') }}
+                            </video>
+                        </a>
                     </div>
-                </a>
+                {% endfor %}
 
-            {% endfor %}
-        </div>
-    {% else %}
-        <p class="no-products">
-            {{ _('Aún no hay productos publicados.') }}
-        </p>
-    {% endif %}
+            </div>
+        {% else %}
+            <p class="no-liked-videos">
+                {{ _('Aún no hay videos con like.') }}
+            </p>
+        {% endif %}
 
-    {% if current_user.id == user.id %}
-        <a href="{{ url_for('create_product') }}" class="upload-button product-upload">
-            <i class="fas fa-plus"></i> {{ _('Subir producto') }}
-        </a>
-    {% endif %}
+    </div>
+    <!-- 🛍️ TAB PRODUCTOS -->
+    <div id="tab-products" class="profile-tab-content hidden">
 
-</div>
- <!-- 🧩 FORM GLOBAL PARA BLOQUEO -->
-<form id="blockForm" method="POST">
-    {{ block_form.csrf_token }}
-    {{ block_form.user_id(id="blockUserId") }}
-</form>
-<!-- 🧩 FORM GLOBAL PARA REPORT -->
-<form id="reportForm" method="POST">
-    {{ report_form.csrf_token }}
-    {{ report_form.video_id(id="reportVideoId") }}
-</form>
-<!-- 🚩 Modal reportar (GLOBAL) -->
-<div id="reportModal" class="modal-overlay hidden">
-    <div class="modal-content">
-        <h3>Reportar contenido</h3>
+        {% if products %}
+            <div class="products-grid">
+                {% for product in products %}
 
-        <textarea 
-            id="reportReason" 
-            placeholder="¿Qué quieres reportar?"
-            style="width:100%; height:80px; margin-top:10px;"
-        ></textarea>
+                    <a href="{{ url_for('view_product', product_id=product.id) }}"
+                    class="product-link">
 
-        <div class="modal-actions">
-            <button onclick="closeReportModal()" class="cancel-btn">Cancelar</button>
-            <button onclick="submitReport()" class="confirm-btn">Enviar</button>
+                        <div class="product-card">
+
+                            {% if product.images and product.images|length > 0 %}
+                                <img
+                                    src="{{ url_for('static', filename='product_images/' ~ product.images[0].image) }}"
+                                    alt="{{ product.title }}"
+                                    class="product-image">
+                            {% else %}
+                                <img
+                                    src="{{ url_for('static', filename='img/product_placeholder.png') }}"
+                                    alt="{{ product.title }}"
+                                    class="product-image">
+                            {% endif %}
+
+                            <h4>{{ product.title }}</h4>
+                            <p class="product-price">{{ product.price }} €</p>
+
+                        </div>
+                    </a>
+
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="no-products">
+                {{ _('Aún no hay productos publicados.') }}
+            </p>
+        {% endif %}
+
+        {% if current_user.id == user.id %}
+            <a href="{{ url_for('create_product') }}" class="upload-button product-upload">
+                <i class="fas fa-plus"></i> {{ _('Subir producto') }}
+            </a>
+        {% endif %}
+
+    </div>
+    <!-- 🧩 FORM GLOBAL PARA BLOQUEO -->
+    <form id="blockForm" method="POST">
+        {{ block_form.csrf_token }}
+        {{ block_form.user_id(id="blockUserId") }}
+    </form>
+    <!-- 🧩 FORM GLOBAL PARA REPORT -->
+    <form id="reportForm" method="POST">
+        {{ report_form.csrf_token }}
+        {{ report_form.video_id(id="reportVideoId") }}
+    </form>
+    <!-- 🚩 Modal reportar (GLOBAL) -->
+    <div id="reportModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3>Reportar contenido</h3>
+
+            <textarea 
+                id="reportReason" 
+                placeholder="¿Qué quieres reportar?"
+                style="width:100%; height:80px; margin-top:10px;"
+            ></textarea>
+
+            <div class="modal-actions">
+                <button onclick="closeReportModal()" class="cancel-btn">Cancelar</button>
+                <button onclick="submitReport()" class="confirm-btn">Enviar</button>
+            </div>
         </div>
     </div>
-</div>
 
-<div id="blockModal" class="modal-overlay hidden">
-    <div class="modal-content">
-        <h3>¿Bloquear usuario?</h3>
-        <p>Si bloqueas este usuario, no podrás ver su contenido ni interactuar con él.</p>
+    <div id="blockModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3>¿Bloquear usuario?</h3>
+            <p>Si bloqueas este usuario, no podrás ver su contenido ni interactuar con él.</p>
 
-        <div class="modal-actions">
-            <button class="cancel-btn" onclick="closeBlockModal()">Cancelar</button>
-            <button class="confirm-btn" onclick="confirmBlock()">Bloquear</button>
+            <div class="modal-actions">
+                <button class="cancel-btn" onclick="closeBlockModal()">Cancelar</button>
+                <button class="confirm-btn" onclick="confirmBlock()">Bloquear</button>
+            </div>
         </div>
-    </div>
-</div> <!-- 🔥 ESTO FALTABA -->
+    </div> <!-- 🔥 ESTO FALTABA -->
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('.delete-video-btn').forEach(button => {
-            button.addEventListener('click', function () {
-                const videoElement = this.closest('.video').querySelector('video');
-                if (videoElement) {
-                    videoElement.pause();
-                    videoElement.src = '';
-                    videoElement.load();
-                }
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.delete-video-btn').forEach(button => {
+                button.addEventListener('click', function () {
+                    const videoElement = this.closest('.video').querySelector('video');
+                    if (videoElement) {
+                        videoElement.pause();
+                        videoElement.src = '';
+                        videoElement.load();
+                    }
+                });
             });
+        });
+        </script>
+
+    <script>
+    document.querySelectorAll('.profile-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+
+            document.querySelectorAll('.profile-tab').forEach(t =>
+                t.classList.remove('active')
+            );
+
+            document.querySelectorAll('.profile-tab-content').forEach(c =>
+                c.classList.add('hidden')
+            );
+
+            tab.classList.add('active');
+            document
+                .getElementById('tab-' + tab.dataset.tab)
+                .classList.remove('hidden');
         });
     });
     </script>
 
-<script>
-document.querySelectorAll('.profile-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-
-        document.querySelectorAll('.profile-tab').forEach(t =>
-            t.classList.remove('active')
-        );
-
-        document.querySelectorAll('.profile-tab-content').forEach(c =>
-            c.classList.add('hidden')
-        );
-
-        tab.classList.add('active');
-        document
-            .getElementById('tab-' + tab.dataset.tab)
-            .classList.remove('hidden');
-    });
-});
-</script>
-
-     
-{% endblock %}
+        
+    {% endblock %}
