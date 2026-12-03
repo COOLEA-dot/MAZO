@@ -273,7 +273,125 @@ class AppointmentDayOff(db.Model):
 
     def __repr__(self):
         return f'<AppointmentDayOff {self.user_id} - {self.date}>'
-    
+
+# ==========================================
+# MAZO CITAS - CONFIGURACIÓN GENERAL
+# ==========================================
+
+class AppointmentSettings(db.Model):
+    __tablename__ = 'appointment_settings'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        unique=True,
+        index=True
+    )
+
+    appointments_enabled = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    appointment_duration = db.Column(
+        db.Integer,
+        nullable=False,
+        default=30
+    )
+
+    booking_mode = db.Column(
+        db.String(20),
+        nullable=False,
+        default='manual'
+    )
+
+    advance_booking = db.Column(
+        db.Integer,
+        nullable=False,
+        default=24
+    )
+
+    booking_period = db.Column(
+        db.Integer,
+        nullable=False,
+        default=30
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    updated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False
+    )
+
+    user = db.relationship(
+        'User',
+        backref=db.backref(
+            'appointment_settings',
+            uselist=False
+        )
+    )
+
+
+# ==========================================
+# MAZO CITAS - HORARIOS SEMANALES
+# ==========================================
+
+class AppointmentWeeklySchedule(db.Model):
+    __tablename__ = 'appointment_weekly_schedules'
+
+    __table_args__ = (
+        UniqueConstraint(
+            'user_id',
+            'day_of_week',
+            name='uq_appointment_schedule_user_day'
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True
+    )
+
+    day_of_week = db.Column(
+        db.String(10),
+        nullable=False
+    )
+
+    is_enabled = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    morning_start = db.Column(db.String(5), nullable=True)
+    morning_end = db.Column(db.String(5), nullable=True)
+
+    afternoon_start = db.Column(db.String(5), nullable=True)
+    afternoon_end = db.Column(db.String(5), nullable=True)
+
+    user = db.relationship(
+        'User',
+        backref=db.backref(
+            'appointment_weekly_schedules',
+            lazy=True,
+            cascade='all, delete-orphan'
+        )
+    )   
 class UserCV(db.Model):
     __tablename__ = 'user_cvs'
 

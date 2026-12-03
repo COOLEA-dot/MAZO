@@ -1,8 +1,8 @@
-"""Initial migration
+"""Add tables
 
-Revision ID: 2e4c8bc100e2
+Revision ID: 1e17a9bdbbd0
 Revises: 
-Create Date: 2026-05-22 23:35:42.424346
+Create Date: 2026-12-03 12:45:06.134076
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '2e4c8bc100e2'
+revision = '1e17a9bdbbd0'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -45,14 +45,15 @@ def upgrade():
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('slug')
     )
-    op.create_table('report',
+    op.create_table('reports',
     sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('reporter_id', sa.Integer(), nullable=True),
-    sa.Column('reported_user_id', sa.Integer(), nullable=True),
+    sa.Column('reporter_id', sa.Integer(), nullable=False),
+    sa.Column('reported_user_id', sa.Integer(), nullable=False),
     sa.Column('video_id', sa.Integer(), nullable=True),
-    sa.Column('reason', sa.String(length=255), nullable=True),
-    sa.Column('created_at', sa.DateTime(), nullable=True),
-    sa.PrimaryKeyConstraint('id')
+    sa.Column('reason', sa.String(length=255), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('reporter_id', 'video_id', name='uq_reporter_video_report')
     )
     op.create_table('users',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -78,6 +79,53 @@ def upgrade():
     )
     with op.batch_alter_table('users', schema=None) as batch_op:
         batch_op.create_index(batch_op.f('ix_users_apple_sub'), ['apple_sub'], unique=True)
+
+    op.create_table('appointment_days_off',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('date', sa.Date(), nullable=False),
+    sa.Column('reason_type', sa.String(length=30), nullable=False),
+    sa.Column('note', sa.String(length=255), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('user_id', 'date', name='uq_appointment_day_off_user_date')
+    )
+    with op.batch_alter_table('appointment_days_off', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_appointment_days_off_date'), ['date'], unique=False)
+        batch_op.create_index(batch_op.f('ix_appointment_days_off_user_id'), ['user_id'], unique=False)
+
+    op.create_table('appointment_settings',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('appointments_enabled', sa.Boolean(), nullable=False),
+    sa.Column('appointment_duration', sa.Integer(), nullable=False),
+    sa.Column('booking_mode', sa.String(length=20), nullable=False),
+    sa.Column('advance_booking', sa.Integer(), nullable=False),
+    sa.Column('booking_period', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    with op.batch_alter_table('appointment_settings', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_appointment_settings_user_id'), ['user_id'], unique=True)
+
+    op.create_table('appointment_weekly_schedules',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('day_of_week', sa.String(length=10), nullable=False),
+    sa.Column('is_enabled', sa.Boolean(), nullable=False),
+    sa.Column('morning_start', sa.String(length=5), nullable=True),
+    sa.Column('morning_end', sa.String(length=5), nullable=True),
+    sa.Column('afternoon_start', sa.String(length=5), nullable=True),
+    sa.Column('afternoon_end', sa.String(length=5), nullable=True),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('user_id', 'day_of_week', name='uq_appointment_schedule_user_day')
+    )
+    with op.batch_alter_table('appointment_weekly_schedules', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_appointment_weekly_schedules_user_id'), ['user_id'], unique=False)
 
     op.create_table('block',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -204,10 +252,19 @@ def upgrade():
     op.create_table('user_cvs',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('full_name', sa.String(length=150), nullable=True),
+    sa.Column('email', sa.String(length=120), nullable=True),
+    sa.Column('phone', sa.String(length=50), nullable=True),
+    sa.Column('location', sa.String(length=200), nullable=True),
+    sa.Column('birth_date', sa.Date(), nullable=True),
+    sa.Column('profile_picture', sa.String(length=255), nullable=True),
     sa.Column('professional_title', sa.String(length=150), nullable=True),
     sa.Column('about_me', sa.Text(), nullable=True),
-    sa.Column('availability', sa.String(length=100), nullable=True),
     sa.Column('years_experience', sa.Integer(), nullable=True),
+    sa.Column('availability', sa.String(length=100), nullable=True),
+    sa.Column('additional_information', sa.Text(), nullable=True),
+    sa.Column('cv_template', sa.String(length=50), nullable=True),
+    sa.Column('cv_pdf', sa.String(length=255), nullable=True),
     sa.Column('created_at', sa.DateTime(), nullable=True),
     sa.Column('updated_at', sa.DateTime(), nullable=True),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
@@ -239,6 +296,7 @@ def upgrade():
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.Column('comments_count', sa.Integer(), nullable=True),
     sa.Column('is_intro', sa.Boolean(), nullable=True),
+    sa.Column('moderation_status', sa.String(length=20), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
@@ -252,6 +310,48 @@ def upgrade():
     sa.ForeignKeyConstraint(['parent_id'], ['comment.id'], ),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.ForeignKeyConstraint(['video_id'], ['videos.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('cv_educations',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_cv_id', sa.Integer(), nullable=False),
+    sa.Column('school_name', sa.String(length=200), nullable=False),
+    sa.Column('degree_name', sa.String(length=200), nullable=False),
+    sa.Column('start_date', sa.Date(), nullable=True),
+    sa.Column('end_date', sa.Date(), nullable=True),
+    sa.Column('currently_studying', sa.Boolean(), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=True),
+    sa.ForeignKeyConstraint(['user_cv_id'], ['user_cvs.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('cv_experiences',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_cv_id', sa.Integer(), nullable=False),
+    sa.Column('company_name', sa.String(length=150), nullable=False),
+    sa.Column('job_title', sa.String(length=150), nullable=False),
+    sa.Column('start_date', sa.Date(), nullable=True),
+    sa.Column('end_date', sa.Date(), nullable=True),
+    sa.Column('description', sa.Text(), nullable=True),
+    sa.Column('current_job', sa.Boolean(), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=True),
+    sa.ForeignKeyConstraint(['user_cv_id'], ['user_cvs.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('cv_languages',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_cv_id', sa.Integer(), nullable=False),
+    sa.Column('language_name', sa.String(length=100), nullable=False),
+    sa.Column('level', sa.String(length=100), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=True),
+    sa.ForeignKeyConstraint(['user_cv_id'], ['user_cvs.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('cv_skills',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_cv_id', sa.Integer(), nullable=False),
+    sa.Column('skill_name', sa.String(length=150), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=True),
+    sa.ForeignKeyConstraint(['user_cv_id'], ['user_cvs.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('group_member',
@@ -355,6 +455,10 @@ def downgrade():
 
     op.drop_table('group_messages')
     op.drop_table('group_member')
+    op.drop_table('cv_skills')
+    op.drop_table('cv_languages')
+    op.drop_table('cv_experiences')
+    op.drop_table('cv_educations')
     op.drop_table('comment')
     op.drop_table('videos')
     op.drop_table('user_token')
@@ -390,11 +494,24 @@ def downgrade():
     op.drop_table('followers')
     op.drop_table('conversation')
     op.drop_table('block')
+    with op.batch_alter_table('appointment_weekly_schedules', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_appointment_weekly_schedules_user_id'))
+
+    op.drop_table('appointment_weekly_schedules')
+    with op.batch_alter_table('appointment_settings', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_appointment_settings_user_id'))
+
+    op.drop_table('appointment_settings')
+    with op.batch_alter_table('appointment_days_off', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_appointment_days_off_user_id'))
+        batch_op.drop_index(batch_op.f('ix_appointment_days_off_date'))
+
+    op.drop_table('appointment_days_off')
     with op.batch_alter_table('users', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_users_apple_sub'))
 
     op.drop_table('users')
-    op.drop_table('report')
+    op.drop_table('reports')
     op.drop_table('profession')
     op.drop_table('offer')
     # ### end Alembic commands ###
