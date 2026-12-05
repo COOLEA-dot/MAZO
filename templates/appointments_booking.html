@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservar cita | MAZO{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/appointment_booking.css') }}">
+
+<div class="booking-container">
+
+    <div class="booking-header">
+
+        <a href="{{ url_for('profile', username=professional.username) }}"
+           class="booking-back">
+            <i class="fas fa-arrow-left"></i>
+            Volver al perfil
+        </a>
+
+        <div class="booking-professional">
+
+            <img
+                src="{{ url_for('static', filename=professional.profile_pic if professional.profile_pic else 'profile_pics/default.jpg') }}"
+                alt="Foto de perfil">
+
+            <div>
+                <h2>{{ professional.name or professional.username }}</h2>
+                <p>{{ professional.profession or professional.company or 'Profesional MAZO' }}</p>
+            </div>
+
+        </div>
+
+        <h1>Reserva tu cita</h1>
+
+        <p>Selecciona una fecha y consulta los horarios disponibles.</p>
+
+    </div>
+
+    <div class="booking-content">
+
+        <section class="booking-calendar-section">
+
+            <div class="calendar-heading">
+
+                <button id="previousMonth" type="button">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+
+                <h3 id="calendarMonthYear"></h3>
+
+                <button id="nextMonth" type="button">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+
+            </div>
+
+            <div class="calendar-weekdays">
+                <span>Lun</span>
+                <span>Mar</span>
+                <span>Mié</span>
+                <span>Jue</span>
+                <span>Vie</span>
+                <span>Sáb</span>
+                <span>Dom</span>
+            </div>
+
+            <div id="bookingCalendar" class="booking-calendar"></div>
+
+            <div class="calendar-legend">
+                <span><i class="available-dot"></i> Disponible</span>
+                <span><i class="unavailable-dot"></i> No disponible</span>
+            </div>
+
+        </section>
+
+        <section class="booking-hours-section">
+
+            <h3>Horarios disponibles</h3>
+
+            <p id="selectedDateMessage">
+                Selecciona un día del calendario.
+            </p>
+
+            <div id="availableHours" class="available-hours">
+
+                <div class="hours-placeholder">
+                    <i class="far fa-calendar-alt"></i>
+                    <p>Selecciona una fecha para consultar los horarios.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+{% endblock %} 

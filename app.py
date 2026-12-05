@@ -172,6 +172,7 @@ from models import (
     likes_table,
     OfferUsage,
     followers,
+    Appointment,
     AppointmentDayOff,
     AppointmentSettings,
     AppointmentWeeklySchedule,
@@ -5291,6 +5292,36 @@ def save_appointment_settings():
             'success': False,
             'message': 'Ha ocurrido un error al guardar la configuración.'
         }), 500
+
+@app.route('/book-appointment/<username>', methods=['GET'])
+@login_required
+def book_appointment(username):
+
+    professional = User.query.filter_by(username=username).first()
+
+    if not professional:
+        flash('No se ha encontrado este profesional.', 'error')
+        return redirect(url_for('home'))
+
+    # Evitar que el profesional reserve una cita consigo mismo
+    if current_user.id == professional.id:
+        flash('No puedes reservar una cita contigo mismo.', 'info')
+        return redirect(url_for('profile', username=username))
+
+    # Comprobar que MAZO Citas está activado
+    settings = AppointmentSettings.query.filter_by(
+        user_id=professional.id
+    ).first()
+
+    if not settings or not settings.appointments_enabled:
+        flash('Este profesional no tiene las reservas activadas.', 'info')
+        return redirect(url_for('profile', username=username))
+
+    return render_template(
+        'appointment_booking.html',
+        professional=professional,
+        settings=settings
+    )
 
 @app.route('/product/<int:product_id>')
 def view_product(product_id):

@@ -159,7 +159,8 @@
 {% elif appointments_enabled %}
 
     <div class="appointments-owner-section">
-        <a href="#" class="btn-create-appointments">
+        <a href="{{ url_for('book_appointment', username=user.username) }}"
+            class="btn-create-appointments">
 
             <span class="appointments-icon">
                 <i class="fas fa-calendar-check"></i>
