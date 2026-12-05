@@ -5,9 +5,7 @@
     color: #222;
 }
 
-.booking-header {
-    margin-bottom: 30px;
-}
+/* VOLVER */
 
 .booking-back {
     display: inline-flex;
@@ -16,6 +14,17 @@
     color: #555;
     text-decoration: none;
     margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.booking-back:hover {
+    color: #e8a900;
+}
+
+/* CABECERA */
+
+.booking-header {
+    margin-bottom: 30px;
 }
 
 .booking-professional {
@@ -51,10 +60,13 @@
     color: #777;
 }
 
+/* CONTENIDO */
+
 .booking-content {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 25px;
+    align-items: start;
 }
 
 .booking-calendar-section,
@@ -62,127 +74,252 @@
     background: #fff;
     border: 1px solid #eee;
     border-radius: 18px;
-    padding: 22px;
+    padding: 24px;
     box-shadow: 0 5px 20px rgba(0,0,0,.05);
 }
+
+/* TÍTULOS */
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.section-title i {
+    color: #e8a900;
+    font-size: 20px;
+}
+
+.section-title h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+/* NAVEGACIÓN CALENDARIO */
 
 .calendar-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
 }
 
 .calendar-heading h3 {
     margin: 0;
     font-size: 18px;
+    text-transform: capitalize;
 }
 
 .calendar-heading button {
     border: none;
-    background: #f2f2f2;
-    border-radius: 9px;
-    width: 36px;
-    height: 36px;
+    background: #f5f5f5;
+    border-radius: 10px;
+    width: 40px;
+    height: 40px;
     cursor: pointer;
+    transition: .2s;
 }
+
+.calendar-heading button:hover {
+    background: #e8a900;
+}
+
+/* DÍAS DE LA SEMANA */
 
 .calendar-weekdays,
 .booking-calendar {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 7px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
     text-align: center;
 }
 
 .calendar-weekdays {
     margin-bottom: 12px;
     color: #888;
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 600;
 }
 
+/* DÍAS */
+
 .calendar-day {
-    min-height: 39px;
+    min-width: 0;
+    min-height: 42px;
     border: none;
-    border-radius: 10px;
+    border-radius: 11px;
     background: transparent;
     cursor: pointer;
     font-size: 14px;
+    transition: .2s;
 }
 
 .calendar-day.available {
     background: #fff4d6;
     color: #8a6200;
+    font-weight: 700;
 }
 
-.calendar-day.available:hover,
+.calendar-day.available:hover {
+    background: #f5d477;
+}
+
 .calendar-day.selected {
     background: #e8a900;
     color: #171717;
+    font-weight: 800;
 }
 
 .calendar-day.unavailable,
 .calendar-day:disabled {
     color: #ccc;
     cursor: not-allowed;
+    background: transparent;
 }
+
+.calendar-day.empty {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* LEYENDA */
 
 .calendar-legend {
     display: flex;
-    gap: 18px;
-    margin-top: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 22px;
     font-size: 12px;
     color: #777;
 }
 
+.calendar-legend span {
+    display: flex;
+    align-items: center;
+}
+
 .available-dot,
+.selected-dot,
 .unavailable-dot {
     display: inline-block;
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    margin-right: 5px;
+    margin-right: 6px;
 }
 
 .available-dot {
     background: #e8a900;
 }
 
+.selected-dot {
+    background: #171717;
+}
+
 .unavailable-dot {
     background: #ccc;
 }
 
-.booking-hours-section h3 {
-    margin-top: 0;
-}
+/* HORARIOS */
 
-.booking-hours-section > p {
+.selected-date-message {
     color: #777;
     font-size: 14px;
+    margin-bottom: 20px;
 }
 
+/* BOTONES DE HORAS */
+
+.available-hours {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.hour-button {
+    min-height: 44px;
+    border: 1px solid #e8a900;
+    border-radius: 10px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.hour-button:hover {
+    background: #fff4d6;
+}
+
+.hour-button.selected {
+    background: #e8a900;
+    border-color: #e8a900;
+    color: #171717;
+}
+
+/* MENSAJE SIN HORARIOS */
+
 .hours-placeholder {
+    grid-column: 1 / -1;
     text-align: center;
-    padding: 45px 10px;
+    padding: 40px 10px;
     color: #999;
 }
 
 .hours-placeholder i {
-    font-size: 32px;
-    margin-bottom: 12px;
+    font-size: 34px;
+    margin-bottom: 14px;
+    color: #e8a900;
 }
 
+.hours-placeholder h4 {
+    margin: 0 0 8px;
+    color: #555;
+    font-size: 16px;
+}
+
+.hours-placeholder p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* MÓVIL */
+
 @media (max-width: 700px) {
-    .booking-content {
-        grid-template-columns: 1fr;
-    }
 
     .booking-container {
         padding: 12px;
+        margin: 20px auto;
+    }
+
+    .booking-content {
+        grid-template-columns: 1fr;
     }
 
     .booking-calendar-section,
     .booking-hours-section {
         padding: 17px;
+    }
+
+    .booking-header h1 {
+        font-size: 24px;
+    }
+
+    .calendar-weekdays,
+    .booking-calendar {
+        gap: 5px;
+    }
+
+    .calendar-day {
+        min-height: 40px;
+        font-size: 13px;
+    }
+
+    .available-hours {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

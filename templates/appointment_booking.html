@@ -9,13 +9,13 @@
 
 <div class="booking-container">
 
-    <div class="booking-header">
+    <a href="{{ url_for('profile', username=professional.username) }}"
+       class="booking-back">
+        <i class="fas fa-arrow-left"></i>
+        Volver al perfil
+    </a>
 
-        <a href="{{ url_for('profile', username=professional.username) }}"
-           class="booking-back">
-            <i class="fas fa-arrow-left"></i>
-            Volver al perfil
-        </a>
+    <header class="booking-header">
 
         <div class="booking-professional">
 
@@ -31,24 +31,32 @@
         </div>
 
         <h1>Reserva tu cita</h1>
+        <p>Selecciona un día para consultar las horas disponibles.</p>
 
-        <p>Selecciona una fecha y consulta los horarios disponibles.</p>
-
-    </div>
+    </header>
 
     <div class="booking-content">
 
+        <!-- CALENDARIO -->
+
         <section class="booking-calendar-section">
+
+            <div class="section-title">
+                <i class="far fa-calendar-alt"></i>
+                <h3>Selecciona una fecha</h3>
+            </div>
 
             <div class="calendar-heading">
 
-                <button id="previousMonth" type="button">
+                <button id="previousMonth" type="button"
+                        aria-label="Mes anterior">
                     <i class="fas fa-chevron-left"></i>
                 </button>
 
                 <h3 id="calendarMonthYear"></h3>
 
-                <button id="nextMonth" type="button">
+                <button id="nextMonth" type="button"
+                        aria-label="Mes siguiente">
                     <i class="fas fa-chevron-right"></i>
                 </button>
 
@@ -64,28 +72,53 @@
                 <span>Dom</span>
             </div>
 
-            <div id="bookingCalendar" class="booking-calendar"></div>
+            <div id="bookingCalendar" class="booking-calendar"
+                 aria-label="Calendario de disponibilidad">
+            </div>
 
             <div class="calendar-legend">
-                <span><i class="available-dot"></i> Disponible</span>
-                <span><i class="unavailable-dot"></i> No disponible</span>
+                <span>
+                    <i class="available-dot"></i>
+                    Disponible
+                </span>
+
+                <span>
+                    <i class="selected-dot"></i>
+                    Seleccionado
+                </span>
+
+                <span>
+                    <i class="unavailable-dot"></i>
+                    No disponible
+                </span>
             </div>
 
         </section>
 
+        <!-- HORARIOS -->
+
         <section class="booking-hours-section">
 
-            <h3>Horarios disponibles</h3>
+            <div class="section-title">
+                <i class="far fa-clock"></i>
+                <h3>Horas disponibles</h3>
+            </div>
 
-            <p id="selectedDateMessage">
-                Selecciona un día del calendario.
+            <p id="selectedDateMessage" class="selected-date-message">
+                Selecciona un día disponible en el calendario.
             </p>
 
-            <div id="availableHours" class="available-hours">
+            <div id="availableHours" class="available-hours"
+                 aria-live="polite">
 
                 <div class="hours-placeholder">
-                    <i class="far fa-calendar-alt"></i>
-                    <p>Selecciona una fecha para consultar los horarios.</p>
+                    <i class="far fa-calendar-check"></i>
+
+                    <h4>Elige una fecha</h4>
+
+                    <p>
+                        Aquí aparecerán las horas que puedes reservar.
+                    </p>
                 </div>
 
             </div>
@@ -96,4 +129,4 @@
 
 </div>
 
-{% endblock %} 
+{% endblock %}
