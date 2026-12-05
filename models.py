@@ -391,7 +391,77 @@ class AppointmentWeeklySchedule(db.Model):
             lazy=True,
             cascade='all, delete-orphan'
         )
-    )   
+    ) 
+
+class Appointment(db.Model):
+    __tablename__ = 'appointments'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Profesional que recibe la reserva
+    professional_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True
+    )
+
+    # Usuario que realiza la reserva
+    client_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True
+    )
+
+    # Fecha y hora de la cita
+    starts_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        index=True
+    )
+
+    ends_at = db.Column(
+        db.DateTime,
+        nullable=False
+    )
+
+    # Estado: pending, confirmed, rejected, cancelled
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default='pending'
+    )
+
+    # Mensaje opcional del cliente
+    client_note = db.Column(
+        db.Text,
+        nullable=True
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    updated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False
+    )
+
+    professional = db.relationship(
+        'User',
+        foreign_keys=[professional_id]
+    )
+
+    client = db.relationship(
+        'User',
+        foreign_keys=[client_id]
+    )
+
 class UserCV(db.Model):
     __tablename__ = 'user_cvs'
 
