@@ -4,12 +4,11 @@
 
 {% block content %}
 
-<script src="{{ url_for('static', filename='js/appointment_booking.js') }}"></script>
-
 <link rel="stylesheet"
       href="{{ url_for('static', filename='css/appointment_booking.css') }}">
 
-<div class="booking-container">
+<div class="booking-container"
+     data-professional-username="{{ professional.username }}">
 
     <a href="{{ url_for('profile', username=professional.username) }}"
        class="booking-back">
@@ -33,6 +32,7 @@
         </div>
 
         <h1>Reserva tu cita</h1>
+
         <p>Selecciona un día para consultar las horas disponibles.</p>
 
     </header>
@@ -50,14 +50,16 @@
 
             <div class="calendar-heading">
 
-                <button id="previousMonth" type="button"
+                <button id="previousMonth"
+                        type="button"
                         aria-label="Mes anterior">
                     <i class="fas fa-chevron-left"></i>
                 </button>
 
                 <h3 id="calendarMonthYear"></h3>
 
-                <button id="nextMonth" type="button"
+                <button id="nextMonth"
+                        type="button"
                         aria-label="Mes siguiente">
                     <i class="fas fa-chevron-right"></i>
                 </button>
@@ -74,11 +76,13 @@
                 <span>Dom</span>
             </div>
 
-            <div id="bookingCalendar" class="booking-calendar"
+            <div id="bookingCalendar"
+                 class="booking-calendar"
                  aria-label="Calendario de disponibilidad">
             </div>
 
             <div class="calendar-legend">
+
                 <span>
                     <i class="available-dot"></i>
                     Disponible
@@ -93,6 +97,7 @@
                     <i class="unavailable-dot"></i>
                     No disponible
                 </span>
+
             </div>
 
         </section>
@@ -106,14 +111,17 @@
                 <h3>Horas disponibles</h3>
             </div>
 
-            <p id="selectedDateMessage" class="selected-date-message">
+            <p id="selectedDateMessage"
+               class="selected-date-message">
                 Selecciona un día disponible en el calendario.
             </p>
 
-            <div id="availableHours" class="available-hours"
+            <div id="availableHours"
+                 class="available-hours"
                  aria-live="polite">
 
                 <div class="hours-placeholder">
+
                     <i class="far fa-calendar-check"></i>
 
                     <h4>Elige una fecha</h4>
@@ -121,6 +129,7 @@
                     <p>
                         Aquí aparecerán las horas que puedes reservar.
                     </p>
+
                 </div>
 
             </div>
@@ -130,5 +139,9 @@
     </div>
 
 </div>
+
+
+
+<script src="{{ url_for('static', filename='js/appointment_booking.js') }}"></script>
 
 {% endblock %}

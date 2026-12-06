@@ -13,7 +13,7 @@ from flask_wtf.csrf import CSRFProtect, CSRFError, validate_csrf, generate_csrf
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 import logging
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from jinja2 import environment
 import uuid 
 import time
@@ -38,6 +38,7 @@ from urllib.parse import urlparse
 from requests.exceptions import RequestException
 import secrets 
 from slugify import slugify 
+from zoneinfo import ZoneInfo
 import sys
 import jwt
 from jwt import PyJWKClient
@@ -5322,6 +5323,200 @@ def book_appointment(username):
         professional=professional,
         settings=settings
     )
+
+# ==========================================
+# MAZO CITAS - API DE DISPONIBILIDAD
+# ==========================================
+
+@app.route('/api/appointments/availability/<username>', methods=['GET'])
+@login_required
+def appointment_availability(username):
+
+    professional = User.query.filter_by(username=username).first()
+
+    if not professional:
+        return jsonify({
+            'success': False,
+            'message': 'Profesional no encontrado'
+        }), 404
+
+    if current_user.id == professional.id:
+        return jsonify({
+            'success': False,
+            'message': 'No puedes reservar contigo mismo'
+        }), 403
+
+    settings = AppointmentSettings.query.filter_by(
+        user_id=professional.id
+    ).first()
+
+    if not settings or not settings.appointments_enabled:
+        return jsonify({
+            'success': False,
+            'message': 'Las reservas no están disponibles'
+        }), 400
+
+    # Fecha y hora local de España.
+    now = datetime.now(ZoneInfo('Europe/Madrid')).replace(tzinfo=None)
+
+    earliest_booking = now + timedelta(
+        hours=settings.advance_booking
+    )
+
+    last_booking_date = (
+        now.date() + timedelta(days=settings.booking_period)
+    )
+
+    # Mes solicitado: YYYY-MM
+    month_param = request.args.get('month')
+
+    try:
+        if month_param:
+            year, month = map(int, month_param.split('-'))
+            first_day = date(year, month, 1)
+        else:
+            first_day = date(now.year, now.month, 1)
+
+        if month < 1 or month > 12:
+            raise ValueError()
+
+    except (ValueError, TypeError):
+        return jsonify({
+            'success': False,
+            'message': 'Mes no válido'
+        }), 400
+
+    # Último día del mes.
+    if month == 12:
+        next_month = date(year + 1, 1, 1)
+    else:
+        next_month = date(year, month + 1, 1)
+
+    last_day = next_month - timedelta(days=1)
+
+    # Horarios semanales.
+    schedules = AppointmentWeeklySchedule.query.filter_by(
+        user_id=professional.id,
+        is_enabled=True
+    ).all()
+
+    schedules_by_day = {
+        schedule.day_of_week: schedule
+        for schedule in schedules
+    }
+
+    weekday_names = [
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+        'saturday',
+        'sunday'
+    ]
+
+    # Días bloqueados.
+    days_off = AppointmentDayOff.query.filter(
+        AppointmentDayOff.user_id == professional.id,
+        AppointmentDayOff.date >= first_day,
+        AppointmentDayOff.date <= last_day
+    ).all()
+
+    blocked_dates = {
+        day_off.date for day_off in days_off
+    }
+
+    duration = settings.appointment_duration
+
+    # Obtener citas pendientes y confirmadas.
+    month_start = datetime.combine(first_day, datetime.min.time())
+    month_end = datetime.combine(next_month, datetime.min.time())
+
+    existing_appointments = Appointment.query.filter(
+        Appointment.professional_id == professional.id,
+        Appointment.status.in_(['pending', 'confirmed']),
+        Appointment.starts_at < month_end,
+        Appointment.ends_at > month_start
+    ).all()
+
+    availability = {}
+
+    current_date = first_day
+
+    while current_date <= last_day:
+
+        date_key = current_date.isoformat()
+        weekday = weekday_names[current_date.weekday()]
+
+        slots = []
+
+        schedule = schedules_by_day.get(weekday)
+
+        # Comprobar si el día tiene horario.
+        if (
+            schedule
+            and current_date not in blocked_dates
+            and current_date >= now.date()
+            and current_date <= last_booking_date
+        ):
+
+            time_ranges = [
+                (schedule.morning_start, schedule.morning_end),
+                (schedule.afternoon_start, schedule.afternoon_end)
+            ]
+
+            for start_time, end_time in time_ranges:
+
+                if not start_time or not end_time:
+                    continue
+
+                start_hour = datetime.strptime(
+                    start_time, '%H:%M'
+                ).time()
+
+                end_hour = datetime.strptime(
+                    end_time, '%H:%M'
+                ).time()
+
+                range_start = datetime.combine(
+                    current_date, start_hour
+                )
+
+                range_end = datetime.combine(
+                    current_date, end_hour
+                )
+
+                slot_start = range_start
+
+                while slot_start + timedelta(minutes=duration) <= range_end:
+
+                    slot_end = slot_start + timedelta(minutes=duration)
+
+                    # Respetar antelación mínima.
+                    if slot_start >= earliest_booking:
+
+                        # Comprobar solapamientos.
+                        overlapping = any(
+                            appointment.starts_at < slot_end
+                            and appointment.ends_at > slot_start
+                            for appointment in existing_appointments
+                        )
+
+                        if not overlapping:
+                            slots.append(
+                                slot_start.strftime('%H:%M')
+                            )
+
+                    slot_start += timedelta(minutes=duration)
+
+        availability[date_key] = sorted(set(slots))
+
+        current_date += timedelta(days=1)
+
+    return jsonify({
+        'success': True,
+        'availability': availability
+    })
 
 @app.route('/product/<int:product_id>')
 def view_product(product_id):
