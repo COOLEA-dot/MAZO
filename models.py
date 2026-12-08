@@ -462,6 +462,81 @@ class Appointment(db.Model):
         foreign_keys=[client_id]
     )
 
+# ==========================================
+# MAZO CITAS - SERVICIOS PROFESIONALES
+# ==========================================
+
+class AppointmentService(db.Model):
+    __tablename__ = 'appointment_services'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Profesional propietario del servicio
+    professional_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False,
+        index=True
+    )
+
+    # Información del servicio
+    name = db.Column(
+        db.String(120),
+        nullable=False
+    )
+
+    description = db.Column(
+        db.Text,
+        nullable=True
+    )
+
+    # Duración en minutos
+    duration = db.Column(
+        db.Integer,
+        nullable=False,
+        default=30
+    )
+
+    # Precio del servicio
+    # Numeric evita los problemas de precisión de los float.
+    price = db.Column(
+        db.Numeric(10, 2),
+        nullable=False,
+        default=0.00
+    )
+
+    # Permite ocultar servicios sin eliminarlos
+    is_active = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=True
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    updated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False
+    )
+
+    professional = db.relationship(
+        'User',
+        foreign_keys=[professional_id],
+        backref=db.backref(
+            'appointment_services',
+            lazy=True,
+            cascade='all, delete-orphan'
+        )
+    )
+
+    def __repr__(self):
+        return f'<AppointmentService {self.name} - {self.professional_id}>'
 class UserCV(db.Model):
     __tablename__ = 'user_cvs'
 
