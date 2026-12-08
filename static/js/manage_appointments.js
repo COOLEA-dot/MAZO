@@ -796,14 +796,523 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
+
     // =====================================================
-    // 16. INICIALIZACIÓN
-    // =====================================================
+// 16. GESTIÓN DE SERVICIOS
+// =====================================================
 
-    updateSelectedInfo();
+const SERVICES_API_URL = "/api/appointments/services";
 
-    renderCalendar();
+const serviceForm = document.getElementById("serviceForm");
+const serviceFormTitle = document.getElementById("serviceFormTitle");
+const serviceIdInput = document.getElementById("serviceId");
 
-    loadAppointmentSettings();
+const serviceNameInput = document.getElementById("serviceName");
+const serviceDurationInput = document.getElementById("serviceDuration");
+const servicePriceInput = document.getElementById("servicePrice");
+const serviceDescriptionInput = document.getElementById("serviceDescription");
+
+const saveServiceButton = document.getElementById("saveServiceButton");
+const cancelServiceEdit = document.getElementById("cancelServiceEdit");
+
+const servicesList = document.getElementById("appointmentServicesList");
+const servicesCount = document.getElementById("servicesCount");
+
+let appointmentServices = [];
+let isSavingService = false;
+
+
+// RESTABLECER FORMULARIO
+
+function resetServiceForm() {
+
+    if (!serviceForm) return;
+
+    serviceForm.reset();
+
+    serviceIdInput.value = "";
+
+    serviceFormTitle.textContent = "Añadir nuevo servicio";
+
+    saveServiceButton.textContent = "Guardar servicio";
+
+    cancelServiceEdit.style.display = "none";
+}
+
+
+// FORMATEAR PRECIO
+
+function formatServicePrice(price) {
+
+    return Number(price || 0).toFixed(2) + " €";
+
+}
+
+
+// CARGAR SERVICIOS
+
+async function loadAppointmentServices() {
+
+    try {
+
+        const result = await apiRequest(SERVICES_API_URL, {
+            method: "GET"
+        });
+
+        appointmentServices = result.services || [];
+
+        renderAppointmentServices();
+
+    } catch (error) {
+
+        console.error("Error cargando servicios:", error);
+
+        if (servicesList) {
+            servicesList.textContent = "No se han podido cargar los servicios.";
+        }
+
+    }
+
+}
+
+
+// MOSTRAR SERVICIOS
+
+function renderAppointmentServices() {
+
+    if (!servicesList) return;
+
+    servicesList.innerHTML = "";
+
+    if (servicesCount) {
+        servicesCount.textContent = appointmentServices.length;
+    }
+
+    if (appointmentServices.length === 0) {
+
+        servicesList.innerHTML = `
+            <div class="services-empty">
+                <p>Todavía no has creado ningún servicio.</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    appointmentServices.forEach(function(service) {
+
+        const card = document.createElement("div");
+
+        card.className = "appointment-service-item";
+
+        const details = document.createElement("div");
+
+        details.className = "appointment-service-details";
+
+        const title = document.createElement("h4");
+
+        title.className = "appointment-service-title";
+
+        title.textContent = service.name;
+
+        const description = document.createElement("p");
+
+        description.className = "appointment-service-description";
+
+        description.textContent = service.description || "Sin descripción";
+
+        const meta = document.createElement("div");
+
+        meta.className = "appointment-service-meta";
+
+        meta.textContent =
+            service.duration + " minutos · " +
+            formatServicePrice(service.price);
+
+        const statusElement = document.createElement("span");
+
+        statusElement.className = "service-status";
+
+        statusElement.textContent = service.is_active
+            ? "Activo"
+            : "Inactivo";
+
+        details.appendChild(title);
+        details.appendChild(description);
+        details.appendChild(meta);
+        details.appendChild(statusElement);
+
+        const actions = document.createElement("div");
+
+        actions.className = "appointment-service-actions";
+
+        const editButton = document.createElement("button");
+
+        editButton.type = "button";
+        editButton.className = "service-edit-button";
+        editButton.textContent = "Editar";
+        editButton.dataset.action = "edit";
+        editButton.dataset.id = service.id;
+
+        const toggleButton = document.createElement("button");
+
+        toggleButton.type = "button";
+        toggleButton.className = "service-toggle-button";
+
+        toggleButton.textContent = service.is_active
+            ? "Desactivar"
+            : "Activar";
+
+        toggleButton.dataset.action = "toggle";
+        toggleButton.dataset.id = service.id;
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.className = "service-delete-button";
+        deleteButton.textContent = "Eliminar";
+        deleteButton.dataset.action = "delete";
+        deleteButton.dataset.id = service.id;
+
+        actions.appendChild(editButton);
+        actions.appendChild(toggleButton);
+        actions.appendChild(deleteButton);
+
+        card.appendChild(details);
+        card.appendChild(actions);
+
+        servicesList.appendChild(card);
+
+    });
+
+}
+
+
+// EDITAR SERVICIO
+
+function startServiceEdit(id) {
+
+    const service = appointmentServices.find(function(item) {
+
+        return Number(item.id) === Number(id);
+
+    });
+
+    if (!service) return;
+
+    serviceIdInput.value = service.id;
+
+    serviceNameInput.value = service.name;
+
+    serviceDurationInput.value = service.duration;
+
+    servicePriceInput.value = service.price;
+
+    serviceDescriptionInput.value = service.description || "";
+
+    serviceFormTitle.textContent = "Editar servicio";
+
+    saveServiceButton.textContent = "Actualizar servicio";
+
+    cancelServiceEdit.style.display = "inline-block";
+
+    serviceForm.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+}
+
+
+// GUARDAR SERVICIO
+
+async function saveAppointmentService(event) {
+
+    event.preventDefault();
+
+    if (isSavingService) return;
+
+    const name = serviceNameInput.value.trim();
+
+    const description = serviceDescriptionInput.value.trim();
+
+    const durationValue = Number(serviceDurationInput.value);
+
+    const priceValue = servicePriceInput.value.trim();
+
+    const price = Number(priceValue);
+
+    if (!name) {
+
+        alert("Introduce el nombre del servicio.");
+
+        return;
+    }
+
+    if (name.length > 120) {
+
+        alert("El nombre no puede superar los 120 caracteres.");
+
+        return;
+    }
+
+    if (!Number.isInteger(durationValue) ||
+        durationValue < 1 ||
+        durationValue > 480) {
+
+        alert("La duración debe estar entre 1 y 480 minutos.");
+
+        return;
+    }
+
+    if (priceValue === "" || !Number.isFinite(price) || price < 0) {
+
+        alert("Introduce un precio válido.");
+
+        return;
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(priceValue)) {
+
+        alert("El precio puede tener como máximo dos decimales. Utiliza un punto.");
+
+        return;
+    }
+
+    if (description.length > 5000) {
+
+        alert("La descripción no puede superar los 5000 caracteres.");
+
+        return;
+    }
+
+    const serviceId = serviceIdInput.value;
+
+    const existingService = appointmentServices.find(function(item) {
+
+        return Number(item.id) === Number(serviceId);
+
+    });
+
+    const payload = {
+
+        name: name,
+
+        description: description,
+
+        duration: durationValue,
+
+        price: price,
+
+        is_active: existingService
+            ? existingService.is_active
+            : true
+
+    };
+
+    isSavingService = true;
+
+    saveServiceButton.disabled = true;
+
+    saveServiceButton.textContent = "Guardando...";
+
+    try {
+
+        const result = await apiRequest(
+
+            serviceId
+                ? `${SERVICES_API_URL}/${serviceId}`
+                : SERVICES_API_URL,
+
+            {
+
+                method: serviceId ? "PUT" : "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(payload)
+
+            }
+
+        );
+
+        alert(result.message || "Servicio guardado correctamente.");
+
+        resetServiceForm();
+
+        await loadAppointmentServices();
+
+    } catch (error) {
+
+        console.error("Error guardando servicio:", error);
+
+        alert("No se ha podido guardar el servicio: " + error.message);
+
+    } finally {
+
+        isSavingService = false;
+
+        saveServiceButton.disabled = false;
+
+        saveServiceButton.textContent = serviceId
+            ? "Actualizar servicio"
+            : "Guardar servicio";
+
+    }
+
+}
+
+
+// ACTIVAR O DESACTIVAR SERVICIO
+
+async function updateAppointmentServiceStatus(id) {
+
+    const service = appointmentServices.find(function(item) {
+
+        return Number(item.id) === Number(id);
+
+    });
+
+    if (!service) return;
+
+    try {
+
+        const result = await apiRequest(
+            `${SERVICES_API_URL}/${id}`,
+            {
+
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    name: service.name,
+
+                    description: service.description || "",
+
+                    duration: service.duration,
+
+                    price: service.price,
+
+                    is_active: !service.is_active
+
+                })
+
+            }
+        );
+
+        alert(result.message || "Estado del servicio actualizado.");
+
+        await loadAppointmentServices();
+
+    } catch (error) {
+
+        console.error("Error actualizando servicio:", error);
+
+        alert("No se ha podido actualizar: " + error.message);
+
+    }
+
+}
+
+
+// ELIMINAR SERVICIO
+
+async function deleteAppointmentService(id) {
+
+    const confirmed = confirm(
+        "¿Seguro que quieres eliminar este servicio?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        const result = await apiRequest(
+            `${SERVICES_API_URL}/${id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        alert(result.message || "Servicio eliminado correctamente.");
+
+        await loadAppointmentServices();
+
+    } catch (error) {
+
+        console.error("Error eliminando servicio:", error);
+
+        alert("No se ha podido eliminar: " + error.message);
+
+    }
+
+}
+
+
+// EVENTOS DEL FORMULARIO
+
+if (serviceForm) {
+
+    serviceForm.addEventListener("submit", saveAppointmentService);
+
+}
+
+if (cancelServiceEdit) {
+
+    cancelServiceEdit.addEventListener("click", resetServiceForm);
+
+}
+
+
+// EVENTOS DE LOS BOTONES DE SERVICIOS
+
+if (servicesList) {
+
+    servicesList.addEventListener("click", function(event) {
+
+        const button = event.target.closest("button[data-action]");
+
+        if (!button) return;
+
+        const id = button.dataset.id;
+
+        const action = button.dataset.action;
+
+        if (action === "edit") {
+
+            startServiceEdit(id);
+
+        } else if (action === "toggle") {
+
+            updateAppointmentServiceStatus(id);
+
+        } else if (action === "delete") {
+
+            deleteAppointmentService(id);
+
+        }
+
+    });
+
+}
+
+// =====================================================
+// 17. INICIALIZACIÓN
+// =====================================================
+
+updateSelectedInfo();
+
+renderCalendar();
+
+loadAppointmentSettings();
+
+loadAppointmentServices();
+
 
 });

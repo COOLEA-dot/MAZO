@@ -6,6 +6,8 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/manage_appointments.css') }}">
 
+<meta name="csrf-token" content="{{ csrf_token() }}">
+
 <div class="appointments-page">
 
     <!-- CABECERA -->
@@ -23,6 +25,7 @@
 
     <!-- ACTIVAR RESERVAS -->
     <section class="appointment-card activation-card">
+
         <div class="card-heading">
             <div>
                 <h2>Reservas de citas</h2>
@@ -39,10 +42,12 @@
             <i class="fas fa-info-circle"></i>
             Las reservas están desactivadas.
         </div>
+
     </section>
 
     <!-- CONFIGURACIÓN GENERAL -->
     <section class="appointment-card">
+
         <div class="section-title">
             <i class="fas fa-sliders-h"></i>
             <div>
@@ -99,13 +104,149 @@
             </div>
 
         </div>
+
     </section>
 
-    <!-- HORARIOS SEMANALES -->
+    <!-- =====================================================
+         MIS SERVICIOS
+    ====================================================== -->
+
+    <section class="appointment-card services-card">
+
+        <div class="section-title">
+            <i class="fas fa-concierge-bell"></i>
+
+            <div>
+                <h2>Mis servicios</h2>
+                <p>
+                    Crea los servicios que ofreces para que tus clientes
+                    puedan elegir qué quieren reservar.
+                </p>
+            </div>
+        </div>
+
+        <!-- FORMULARIO PARA CREAR O EDITAR SERVICIOS -->
+
+        <div class="service-form" id="serviceForm">
+
+            <h3 id="serviceFormTitle">Añadir un servicio</h3>
+
+            <input type="hidden" id="serviceId">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="serviceName">Nombre del servicio</label>
+
+                    <input
+                        type="text"
+                        id="serviceName"
+                        maxlength="120"
+                        placeholder="Ej. Corte de pelo"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="serviceDuration">Duración</label>
+
+                    <select id="serviceDuration" required>
+                        <option value="15">15 minutos</option>
+                        <option value="30" selected>30 minutos</option>
+                        <option value="45">45 minutos</option>
+                        <option value="60">1 hora</option>
+                        <option value="90">1 hora y 30 minutos</option>
+                        <option value="120">2 horas</option>
+                        <option value="180">3 horas</option>
+                        <option value="240">4 horas</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="servicePrice">Precio (€)</label>
+
+                    <input
+                        type="number"
+                        id="servicePrice"
+                        min="0"
+                        step="0.01"
+                        value="0"
+                        placeholder="Ej. 25.00"
+                        required
+                    >
+
+                    <small>Introduce 0 si el servicio es gratuito.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="serviceDescription">Descripción</label>
+
+                    <textarea
+                        id="serviceDescription"
+                        maxlength="5000"
+                        rows="3"
+                        placeholder="Describe brevemente el servicio..."
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <div class="service-form-actions">
+
+                <button
+                    type="button"
+                    id="saveServiceButton"
+                    class="save-button"
+                >
+                    <i class="fas fa-plus"></i>
+                    Guardar servicio
+                </button>
+
+                <button
+                    type="button"
+                    id="cancelServiceEdit"
+                    class="cancel-button"
+                    hidden
+                >
+                    Cancelar edición
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- LISTADO DE SERVICIOS -->
+
+        <div class="services-list-container">
+
+            <div class="services-list-heading">
+                <h3>Servicios disponibles</h3>
+                <span id="servicesCount">0 servicios</span>
+            </div>
+
+            <div
+                id="appointmentServicesList"
+                class="appointment-services-list"
+            >
+                <div class="services-loading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Cargando servicios...
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================================
+         HORARIOS SEMANALES
+    ====================================================== -->
+
     <section class="appointment-card">
 
         <div class="section-title">
             <i class="fas fa-clock"></i>
+
             <div>
                 <h2>Horarios habituales</h2>
                 <p>Configura tus horarios de trabajo y tus descansos.</p>
@@ -147,6 +288,7 @@
                 <div class="day-hours" id="hours-{{ day_id }}">
 
                     <!-- HORARIO DE MAÑANA -->
+
                     <div class="schedule-period">
 
                         <label>Mañana</label>
@@ -176,6 +318,7 @@
                     </div>
 
                     <!-- HORARIO DE TARDE -->
+
                     <div class="schedule-period">
 
                         <label>Tarde</label>
@@ -214,11 +357,15 @@
 
     </section>
 
-    <!-- CALENDARIO DE DÍAS FESTIVOS -->
+    <!-- =====================================================
+         CALENDARIO DE DÍAS FESTIVOS
+    ====================================================== -->
+
     <section class="appointment-card calendar-card">
 
         <div class="section-title">
             <i class="fas fa-calendar-alt"></i>
+
             <div>
                 <h2>Calendario de disponibilidad</h2>
                 <p>Selecciona los días en los que quieras modificar tu disponibilidad.</p>
@@ -226,8 +373,10 @@
         </div>
 
         <!-- INFORMACIÓN -->
+
         <div class="calendar-information">
             <i class="fas fa-info-circle"></i>
+
             <p>
                 Los días que no marques conservarán automáticamente tu horario habitual.
                 Selecciona un color y pulsa sobre los días que quieras modificar.
@@ -235,6 +384,7 @@
         </div>
 
         <!-- NAVEGACIÓN DEL CALENDARIO -->
+
         <div class="calendar-navigation">
 
             <button
@@ -262,6 +412,7 @@
         </div>
 
         <!-- DÍAS DE LA SEMANA -->
+
         <div class="calendar-weekdays">
             <span>Lun</span>
             <span>Mar</span>
@@ -273,6 +424,7 @@
         </div>
 
         <!-- DÍAS DEL MES -->
+
         <div
             id="appointmentsCalendar"
             class="appointments-calendar"
@@ -281,6 +433,7 @@
         </div>
 
         <!-- LEYENDA INTERACTIVA -->
+
         <div class="calendar-legend">
 
             <button
@@ -326,6 +479,7 @@
         </div>
 
         <!-- INFORMACIÓN DE LA SELECCIÓN -->
+
         <div class="calendar-selection">
 
             <h3>Gestionar disponibilidad</h3>
@@ -348,7 +502,10 @@
 
     </section>
 
-    <!-- GUARDAR CONFIGURACIÓN -->
+    <!-- =====================================================
+         GUARDAR CONFIGURACIÓN
+    ====================================================== -->
+
     <div class="appointments-save">
 
         <button

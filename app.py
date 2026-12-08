@@ -43,6 +43,7 @@ import sys
 import jwt
 from jwt import PyJWKClient
 import traceback 
+from decimal import Decimal, InvalidOperation
 import logging
 from extensions import db
 from algorithms.feed_algorithm import get_feed_videos
@@ -177,6 +178,7 @@ from models import (
     AppointmentDayOff,
     AppointmentSettings,
     AppointmentWeeklySchedule,
+    AppointmentService,
 )
 
 csrf = CSRFProtect(app)
@@ -5324,6 +5326,261 @@ def book_appointment(username):
         settings=settings
     )
 
+# ============================================================
+# MAZO CITAS - GESTIÓN DE SERVICIOS
+# ============================================================
+
+def serialize_appointment_service(service):
+    return {
+        'id': service.id,
+        'name': service.name,
+        'description': service.description or '',
+        'duration': service.duration,
+        'price': float(service.price),
+        'is_active': service.is_active
+    }
+
+
+# ------------------------------------------------------------
+# GET: RECUPERAR SERVICIOS DEL PROFESIONAL
+# ------------------------------------------------------------
+
+@app.route('/api/appointments/services', methods=['GET'])
+@login_required
+def get_appointment_services():
+
+    services = AppointmentService.query.filter_by(
+        professional_id=current_user.id
+    ).order_by(AppointmentService.created_at.desc()).all()
+
+    return jsonify({
+        'success': True,
+        'services': [
+            serialize_appointment_service(service)
+            for service in services
+        ]
+    })
+
+
+# ------------------------------------------------------------
+# POST: CREAR UN SERVICIO
+# ------------------------------------------------------------
+
+@app.route('/api/appointments/services', methods=['POST'])
+@login_required
+def create_appointment_service():
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            'success': False,
+            'message': 'Los datos enviados no son válidos.'
+        }), 400
+
+    try:
+
+        name = data.get('name', '').strip()
+        description = data.get('description', '').strip()
+        duration = data.get('duration')
+        price = data.get('price', 0)
+        is_active = data.get('is_active', True)
+
+        if not name or len(name) > 120:
+            raise ValueError('El nombre del servicio es obligatorio y no puede superar 120 caracteres.')
+
+        if type(duration) is not int or not 1 <= duration <= 480:
+            raise ValueError('La duración debe estar entre 1 y 480 minutos.')
+
+        if len(description) > 5000:
+            raise ValueError('La descripción es demasiado larga.')
+
+        if not isinstance(is_active, bool):
+            raise ValueError('El estado del servicio no es válido.')
+
+        try:
+            price = Decimal(str(price))
+        except (InvalidOperation, ValueError, TypeError):
+            raise ValueError('El precio no es válido.')
+
+        if not price.is_finite() or price < 0:
+            raise ValueError('El precio no puede ser negativo.')
+
+        if price.as_tuple().exponent < -2:
+            raise ValueError('El precio admite como máximo dos decimales.')
+
+        service = AppointmentService(
+            professional_id=current_user.id,
+            name=name,
+            description=description or None,
+            duration=duration,
+            price=price,
+            is_active=is_active
+        )
+
+        db.session.add(service)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Servicio creado correctamente.',
+            'service': serialize_appointment_service(service)
+        }), 201
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        return jsonify({
+            'success': False,
+            'message': str(error)
+        }), 400
+
+    except Exception:
+
+        db.session.rollback()
+
+        app.logger.exception('Error creando servicio de MAZO Citas')
+
+        return jsonify({
+            'success': False,
+            'message': 'No se ha podido crear el servicio.'
+        }), 500
+
+
+# ------------------------------------------------------------
+# PUT: MODIFICAR UN SERVICIO
+# ------------------------------------------------------------
+
+@app.route('/api/appointments/services/<int:service_id>', methods=['PUT'])
+@login_required
+def update_appointment_service(service_id):
+
+    service = AppointmentService.query.filter_by(
+        id=service_id,
+        professional_id=current_user.id
+    ).first()
+
+    if not service:
+        return jsonify({
+            'success': False,
+            'message': 'No se ha encontrado el servicio.'
+        }), 404
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            'success': False,
+            'message': 'Los datos enviados no son válidos.'
+        }), 400
+
+    try:
+
+        name = data.get('name', '').strip()
+        description = data.get('description', '').strip()
+        duration = data.get('duration')
+        price = data.get('price', 0)
+        is_active = data.get('is_active', True)
+
+        if not name or len(name) > 120:
+            raise ValueError('El nombre del servicio es obligatorio y no puede superar 120 caracteres.')
+
+        if type(duration) is not int or not 1 <= duration <= 480:
+            raise ValueError('La duración debe estar entre 1 y 480 minutos.')
+
+        if len(description) > 5000:
+            raise ValueError('La descripción es demasiado larga.')
+
+        if not isinstance(is_active, bool):
+            raise ValueError('El estado del servicio no es válido.')
+
+        try:
+            price = Decimal(str(price))
+        except (InvalidOperation, ValueError, TypeError):
+            raise ValueError('El precio no es válido.')
+
+        if not price.is_finite() or price < 0:
+            raise ValueError('El precio no puede ser negativo.')
+
+        if price.as_tuple().exponent < -2:
+            raise ValueError('El precio admite como máximo dos decimales.')
+
+        service.name = name
+        service.description = description or None
+        service.duration = duration
+        service.price = price
+        service.is_active = is_active
+
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Servicio actualizado correctamente.',
+            'service': serialize_appointment_service(service)
+        })
+
+    except ValueError as error:
+
+        db.session.rollback()
+
+        return jsonify({
+            'success': False,
+            'message': str(error)
+        }), 400
+
+    except Exception:
+
+        db.session.rollback()
+
+        app.logger.exception('Error actualizando servicio de MAZO Citas')
+
+        return jsonify({
+            'success': False,
+            'message': 'No se ha podido actualizar el servicio.'
+        }), 500
+
+
+# ------------------------------------------------------------
+# DELETE: ELIMINAR UN SERVICIO
+# ------------------------------------------------------------
+
+@app.route('/api/appointments/services/<int:service_id>', methods=['DELETE'])
+@login_required
+def delete_appointment_service(service_id):
+
+    service = AppointmentService.query.filter_by(
+        id=service_id,
+        professional_id=current_user.id
+    ).first()
+
+    if not service:
+        return jsonify({
+            'success': False,
+            'message': 'No se ha encontrado el servicio.'
+        }), 404
+
+    try:
+
+        db.session.delete(service)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Servicio eliminado correctamente.'
+        })
+
+    except Exception:
+
+        db.session.rollback()
+
+        app.logger.exception('Error eliminando servicio de MAZO Citas')
+
+        return jsonify({
+            'success': False,
+            'message': 'No se ha podido eliminar el servicio.'
+        }), 500
+    
 # ==========================================
 # MAZO CITAS - API DE DISPONIBILIDAD
 # ==========================================
