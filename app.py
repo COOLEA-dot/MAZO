@@ -5377,6 +5377,8 @@ def get_appointment_services():
 @login_required
 def create_appointment_service():
 
+    app.logger.warning("🔥 SE HA EJECUTADO create_appointment_service")
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
