@@ -194,8 +194,7 @@ document.addEventListener("DOMContentLoaded", function () {
         updateDayHours(checkbox);
     });
 
-
-    // =====================================================
+        // =====================================================
     // 6. RECUPERAR LOS DATOS DESDE POSTGRESQL
     // =====================================================
 
@@ -207,9 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 method: "GET"
             });
 
-            // ---------------------------------------------
             // CONFIGURACIÓN GENERAL
-            // ---------------------------------------------
 
             if (result.settings) {
 
@@ -238,10 +235,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             updateActivationStatus();
 
-
-            // ---------------------------------------------
             // HORARIOS SEMANALES
-            // ---------------------------------------------
 
             if (result.schedules) {
 
@@ -270,10 +264,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
             }
 
-
-            // ---------------------------------------------
             // DÍAS ESPECIALES
-            // ---------------------------------------------
 
             daysOff = {};
 
@@ -320,9 +311,7 @@ document.addEventListener("DOMContentLoaded", function () {
             input.value = value || "";
         }
     }
-
-
-    // =====================================================
+        // =====================================================
     // 7. CALENDARIO: SELECCIÓN DE COLORES
     // =====================================================
 
@@ -534,6 +523,7 @@ document.addEventListener("DOMContentLoaded", function () {
             currentMonth.setMonth(currentMonth.getMonth() - 1);
 
             renderCalendar();
+
         });
     }
 
@@ -545,15 +535,15 @@ document.addEventListener("DOMContentLoaded", function () {
             currentMonth.setMonth(currentMonth.getMonth() + 1);
 
             renderCalendar();
+
         });
     }
 
-
+        // =====================================================
+    // 11. RECOPILAR LOS HORARIOS SEMANALES
     // =====================================================
-    // 11. RECOPILAR HORARIOS
-    // =====================================================
 
-    function collectSchedules() {
+    function collectWeeklySchedules() {
 
         const schedules = {};
 
@@ -563,21 +553,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 `.day-enabled[data-day="${day}"]`
             );
 
-            const morningStart = getTimeValue(day, "morning", "start");
-            const morningEnd = getTimeValue(day, "morning", "end");
-
-            const afternoonStart = getTimeValue(day, "afternoon", "start");
-            const afternoonEnd = getTimeValue(day, "afternoon", "end");
-
             schedules[day] = {
-
                 is_enabled: checkbox ? checkbox.checked : false,
 
-                morning_start: morningStart,
-                morning_end: morningEnd,
+                morning_start: getTimeValue(day, "morning", "start"),
+                morning_end: getTimeValue(day, "morning", "end"),
 
-                afternoon_start: afternoonStart,
-                afternoon_end: afternoonEnd
+                afternoon_start: getTimeValue(day, "afternoon", "start"),
+                afternoon_end: getTimeValue(day, "afternoon", "end")
             };
 
         });
@@ -596,12 +579,36 @@ document.addEventListener("DOMContentLoaded", function () {
             `.${className}[data-day="${day}"][data-period="${period}"]`
         );
 
-        return input ? input.value.trim() : "";
+        return input ? input.value : "";
     }
 
 
     // =====================================================
-    // 12. VALIDAR HORARIOS ANTES DE GUARDAR
+    // 12. RECOPILAR LOS DÍAS ESPECIALES
+    // =====================================================
+
+    function collectDaysOff() {
+
+        const result = [];
+
+        Object.keys(daysOff).forEach(function (dateString) {
+
+            const item = daysOff[dateString];
+
+            result.push({
+                date: dateString,
+                reason_type: item.reason_type,
+                note: item.note || ""
+            });
+
+        });
+
+        return result;
+    }
+
+
+    // =====================================================
+    // 13. VALIDAR LOS HORARIOS
     // =====================================================
 
     function validateSchedules(schedules) {
@@ -610,6 +617,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const schedule = schedules[day];
 
+            if (!schedule.is_enabled) {
+                continue;
+            }
+
             const morningStart = schedule.morning_start;
             const morningEnd = schedule.morning_end;
 
@@ -617,68 +628,68 @@ document.addEventListener("DOMContentLoaded", function () {
             const afternoonEnd = schedule.afternoon_end;
 
 
-            // COMPROBAR QUE LAS FRANJAS ESTÁN COMPLETAS
+            // Comprobar que existe al menos una franja.
 
-            if (Boolean(morningStart) !== Boolean(morningEnd)) {
+            const hasMorning = morningStart && morningEnd;
+            const hasAfternoon = afternoonStart && afternoonEnd;
 
-                return `Completa el horario de mañana del ${day}.`;
+            if (!hasMorning && !hasAfternoon) {
+
+                showMessage(
+                    `Debes configurar al menos una franja horaria para ${day}.`
+                );
+
+                return false;
             }
 
-            if (Boolean(afternoonStart) !== Boolean(afternoonEnd)) {
 
-                return `Completa el horario de tarde del ${day}.`;
+            // Comprobar franja de mañana.
+
+            if (hasMorning && morningStart >= morningEnd) {
+
+                showMessage(
+                    `El horario de mañana del día ${day} no es válido.`
+                );
+
+                return false;
             }
 
 
-            // COMPROBAR DÍA ACTIVADO
+            // Comprobar franja de tarde.
+
+            if (hasAfternoon && afternoonStart >= afternoonEnd) {
+
+                showMessage(
+                    `El horario de tarde del día ${day} no es válido.`
+                );
+
+                return false;
+            }
+
+
+            // Comprobar que las franjas no se solapan.
 
             if (
-                schedule.is_enabled &&
-                !morningStart &&
-                !afternoonStart
+                hasMorning &&
+                hasAfternoon &&
+                morningEnd > afternoonStart
             ) {
 
-                return `El ${day} está activado pero no tiene ningún horario.`;
-            }
+                showMessage(
+                    `Las franjas horarias de ${day} se solapan.`
+                );
 
-
-            // COMPROBAR SOLAPAMIENTO
-
-            if (
-                morningEnd &&
-                afternoonStart &&
-                afternoonStart < morningEnd
-            ) {
-
-                return `Los horarios de mañana y tarde se solapan el ${day}.`;
+                return false;
             }
 
         }
 
-        return null;
+        return true;
     }
 
 
     // =====================================================
-    // 13. RECOPILAR DÍAS ESPECIALES
-    // =====================================================
-
-    function collectDaysOff() {
-
-        return Object.keys(daysOff).map(function (dateString) {
-
-            return {
-                date: dateString,
-                reason_type: daysOff[dateString].reason_type,
-                note: daysOff[dateString].note || ""
-            };
-
-        });
-    }
-
-
-    // =====================================================
-    // 14. GUARDAR CONFIGURACIÓN EN POSTGRESQL
+    // 14. GUARDAR TODA LA CONFIGURACIÓN
     // =====================================================
 
     async function saveAppointmentSettings() {
@@ -687,57 +698,51 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        if (!enabled || !duration || !bookingMode ||
-            !advanceBooking || !bookingPeriod) {
-
-            showMessage(
-                "No se han encontrado todos los campos de configuración."
-            );
-
-            return;
-        }
-
-
-        const schedules = collectSchedules();
-
-        const validationError = validateSchedules(schedules);
-
-        if (validationError) {
-
-            showMessage(validationError);
-
-            return;
-        }
-
-
-        if (saveButton) {
-            saveButton.disabled = true;
-            saveButton.textContent = "Guardando...";
-        }
-
-        isSaving = true;
-
-
-        const payload = {
-
-            appointments_enabled: enabled.checked,
-
-            appointment_duration: Number(duration.value),
-
-            booking_mode: bookingMode.value,
-
-            advance_booking: Number(advanceBooking.value),
-
-            booking_period: Number(bookingPeriod.value),
-
-            schedules: schedules,
-
-            days_off: collectDaysOff()
-
-        };
-
-
         try {
+
+            const schedules = collectWeeklySchedules();
+
+            if (!validateSchedules(schedules)) {
+                return;
+            }
+
+
+            const payload = {
+
+                appointments_enabled: enabled
+                    ? enabled.checked
+                    : false,
+
+                appointment_duration: duration
+                    ? parseInt(duration.value, 10)
+                    : 30,
+
+                booking_mode: bookingMode
+                    ? bookingMode.value
+                    : "manual",
+
+                advance_booking: advanceBooking
+                    ? parseInt(advanceBooking.value, 10)
+                    : 24,
+
+                booking_period: bookingPeriod
+                    ? parseInt(bookingPeriod.value, 10)
+                    : 30,
+
+                schedules: schedules,
+
+                days_off: collectDaysOff()
+
+            };
+
+
+            isSaving = true;
+
+            if (saveButton) {
+                saveButton.disabled = true;
+                saveButton.textContent = "Guardando...";
+            }
+
 
             const result = await apiRequest(API_URL, {
 
@@ -751,20 +756,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
             });
 
-            showMessage(result.message, "success");
 
-            console.log(
-                "Configuración de MAZO Citas guardada:",
-                payload
+            showMessage(
+                result.message || "La configuración se ha guardado correctamente.",
+                "success"
             );
+
+
+            console.log("MAZO Citas: configuración guardada correctamente.");
+
 
         } catch (error) {
 
             console.error("Error guardando MAZO Citas:", error);
 
             showMessage(
-                "No se ha podido guardar la configuración: " +
-                error.message
+                "No se pudo guardar la configuración: " + error.message
             );
 
         } finally {
@@ -775,6 +782,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 saveButton.disabled = false;
                 saveButton.textContent = "Guardar configuración";
             }
+
         }
     }
 
@@ -795,338 +803,363 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
+        // =====================================================
+    // 16. GESTIÓN DE SERVICIOS
+    // =====================================================
+
+    const SERVICES_API_URL = "/api/appointments/services";
+
+    const serviceForm = document.getElementById("serviceForm");
+    const serviceFormTitle = document.getElementById("serviceFormTitle");
+    const serviceIdInput = document.getElementById("serviceId");
+
+    const serviceNameInput = document.getElementById("serviceName");
+    const serviceDurationInput = document.getElementById("serviceDuration");
+    const servicePriceInput = document.getElementById("servicePrice");
+    const serviceDescriptionInput = document.getElementById("serviceDescription");
+
+    const saveServiceButton = document.getElementById("saveServiceButton");
+    const cancelServiceEdit = document.getElementById("cancelServiceEdit");
+
+    const servicesList = document.getElementById("appointmentServicesList");
+    const servicesCount = document.getElementById("servicesCount");
+
+    let appointmentServices = [];
+    let isSavingService = false;
 
 
     // =====================================================
-// 16. GESTIÓN DE SERVICIOS
-// =====================================================
+    // 17. REINICIAR FORMULARIO
+    // =====================================================
 
-const SERVICES_API_URL = "/api/appointments/services";
+    function resetServiceForm() {
 
-const serviceForm = document.getElementById("serviceForm");
-const serviceFormTitle = document.getElementById("serviceFormTitle");
-const serviceIdInput = document.getElementById("serviceId");
-
-const serviceNameInput = document.getElementById("serviceName");
-const serviceDurationInput = document.getElementById("serviceDuration");
-const servicePriceInput = document.getElementById("servicePrice");
-const serviceDescriptionInput = document.getElementById("serviceDescription");
-
-const saveServiceButton = document.getElementById("saveServiceButton");
-const cancelServiceEdit = document.getElementById("cancelServiceEdit");
-
-const servicesList = document.getElementById("appointmentServicesList");
-const servicesCount = document.getElementById("servicesCount");
-
-let appointmentServices = [];
-let isSavingService = false;
-
-
-// RESTABLECER FORMULARIO
-
-function resetServiceForm() {
-
-    if (!serviceForm) return;
-
-    serviceForm.reset();
-
-    serviceIdInput.value = "";
-
-    serviceFormTitle.textContent = "Añadir nuevo servicio";
-
-    saveServiceButton.textContent = "Guardar servicio";
-
-    cancelServiceEdit.style.display = "none";
-}
-
-
-// FORMATEAR PRECIO
-
-function formatServicePrice(price) {
-
-    return Number(price || 0).toFixed(2) + " €";
-
-}
-
-
-// CARGAR SERVICIOS
-
-async function loadAppointmentServices() {
-
-    try {
-
-        const result = await apiRequest(SERVICES_API_URL, {
-            method: "GET"
-        });
-
-        appointmentServices = result.services || [];
-
-        renderAppointmentServices();
-
-    } catch (error) {
-
-        console.error("Error cargando servicios:", error);
-
-        if (servicesList) {
-            servicesList.textContent = "No se han podido cargar los servicios.";
+        if (!serviceForm) {
+            return;
         }
 
+        serviceForm.reset();
+
+        if (serviceIdInput) {
+            serviceIdInput.value = "";
+        }
+
+        if (serviceFormTitle) {
+            serviceFormTitle.textContent = "Añadir nuevo servicio";
+        }
+
+        if (saveServiceButton) {
+            saveServiceButton.textContent = "Guardar servicio";
+            saveServiceButton.disabled = false;
+        }
+
+        if (cancelServiceEdit) {
+            cancelServiceEdit.style.display = "none";
+        }
     }
 
-}
 
+    // =====================================================
+    // 18. FORMATEAR PRECIO
+    // =====================================================
 
-// MOSTRAR SERVICIOS
+    function formatServicePrice(price) {
 
-function renderAppointmentServices() {
+        const value = Number(price || 0);
 
-    if (!servicesList) return;
-
-    servicesList.innerHTML = "";
-
-    if (servicesCount) {
-        servicesCount.textContent = appointmentServices.length;
+        return value.toLocaleString("es-ES", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }) + " €";
     }
 
-    if (appointmentServices.length === 0) {
 
-        servicesList.innerHTML = `
-            <div class="services-empty">
-                <p>Todavía no has creado ningún servicio.</p>
-            </div>
-        `;
+    // =====================================================
+    // 19. CARGAR SERVICIOS
+    // =====================================================
 
-        return;
+    async function loadAppointmentServices() {
+
+        if (!servicesList) {
+            return;
+        }
+
+        try {
+
+            const result = await apiRequest(SERVICES_API_URL, {
+                method: "GET"
+            });
+
+            appointmentServices = result.services || [];
+
+            renderAppointmentServices();
+
+            console.log(
+                "MAZO Citas: servicios recuperados correctamente."
+            );
+
+        } catch (error) {
+
+            console.error("Error cargando servicios:", error);
+
+            servicesList.textContent =
+                "No se pudieron cargar los servicios.";
+
+        }
     }
 
-    appointmentServices.forEach(function(service) {
 
-        const card = document.createElement("div");
+    // =====================================================
+    // 20. MOSTRAR SERVICIOS
+    // =====================================================
 
-        card.className = "appointment-service-item";
+    function renderAppointmentServices() {
 
-        const details = document.createElement("div");
+        if (!servicesList) {
+            return;
+        }
 
-        details.className = "appointment-service-details";
+        servicesList.innerHTML = "";
 
-        const title = document.createElement("h4");
+        if (servicesCount) {
+            servicesCount.textContent = appointmentServices.length;
+        }
 
-        title.className = "appointment-service-title";
+        if (appointmentServices.length === 0) {
 
-        title.textContent = service.name;
+            const emptyMessage = document.createElement("p");
 
-        const description = document.createElement("p");
+            emptyMessage.textContent =
+                "Todavía no has creado ningún servicio.";
 
-        description.className = "appointment-service-description";
+            servicesList.appendChild(emptyMessage);
 
-        description.textContent = service.description || "Sin descripción";
-
-        const meta = document.createElement("div");
-
-        meta.className = "appointment-service-meta";
-
-        meta.textContent =
-            service.duration + " minutos · " +
-            formatServicePrice(service.price);
-
-        const statusElement = document.createElement("span");
-
-        statusElement.className = "service-status";
-
-        statusElement.textContent = service.is_active
-            ? "Activo"
-            : "Inactivo";
-
-        details.appendChild(title);
-        details.appendChild(description);
-        details.appendChild(meta);
-        details.appendChild(statusElement);
-
-        const actions = document.createElement("div");
-
-        actions.className = "appointment-service-actions";
-
-        const editButton = document.createElement("button");
-
-        editButton.type = "button";
-        editButton.className = "service-edit-button";
-        editButton.textContent = "Editar";
-        editButton.dataset.action = "edit";
-        editButton.dataset.id = service.id;
-
-        const toggleButton = document.createElement("button");
-
-        toggleButton.type = "button";
-        toggleButton.className = "service-toggle-button";
-
-        toggleButton.textContent = service.is_active
-            ? "Desactivar"
-            : "Activar";
-
-        toggleButton.dataset.action = "toggle";
-        toggleButton.dataset.id = service.id;
-
-        const deleteButton = document.createElement("button");
-
-        deleteButton.type = "button";
-        deleteButton.className = "service-delete-button";
-        deleteButton.textContent = "Eliminar";
-        deleteButton.dataset.action = "delete";
-        deleteButton.dataset.id = service.id;
-
-        actions.appendChild(editButton);
-        actions.appendChild(toggleButton);
-        actions.appendChild(deleteButton);
-
-        card.appendChild(details);
-        card.appendChild(actions);
-
-        servicesList.appendChild(card);
-
-    });
-
-}
+            return;
+        }
 
 
-// EDITAR SERVICIO
+        appointmentServices.forEach(function (service) {
 
-function startServiceEdit(id) {
+            const card = document.createElement("div");
 
-    const service = appointmentServices.find(function(item) {
+            card.className = "appointment-service-card";
 
-        return Number(item.id) === Number(id);
-
-    });
-
-    if (!service) return;
-
-    serviceIdInput.value = service.id;
-
-    serviceNameInput.value = service.name;
-
-    serviceDurationInput.value = service.duration;
-
-    servicePriceInput.value = service.price;
-
-    serviceDescriptionInput.value = service.description || "";
-
-    serviceFormTitle.textContent = "Editar servicio";
-
-    saveServiceButton.textContent = "Actualizar servicio";
-
-    cancelServiceEdit.style.display = "inline-block";
-
-    serviceForm.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
-
-}
+            if (!service.is_active) {
+                card.classList.add("service-inactive");
+            }
 
 
-// GUARDAR SERVICIO
+            const title = document.createElement("h3");
+            title.textContent = service.name;
 
-async function saveAppointmentService(event) {
 
-    event.preventDefault();
+            const description = document.createElement("p");
+            description.textContent =
+                service.description || "Sin descripción";
 
-    if (isSavingService) return;
 
-    const name = serviceNameInput.value.trim();
+            const durationText = document.createElement("p");
+            durationText.textContent =
+                "Duración: " + service.duration + " minutos";
 
-    const description = serviceDescriptionInput.value.trim();
 
-    const durationValue = Number(serviceDurationInput.value);
+            const priceText = document.createElement("p");
+            priceText.textContent =
+                "Precio: " + formatServicePrice(service.price);
 
-    const priceValue = servicePriceInput.value.trim();
 
-    const price = Number(priceValue);
+            const statusText = document.createElement("span");
 
-    if (!name) {
+            statusText.textContent = service.is_active
+                ? "Activo"
+                : "Inactivo";
 
-        alert("Introduce el nombre del servicio.");
+            statusText.className = service.is_active
+                ? "service-status active"
+                : "service-status inactive";
 
-        return;
+
+            const actions = document.createElement("div");
+            actions.className = "service-actions";
+
+
+            const editButton = document.createElement("button");
+
+            editButton.type = "button";
+            editButton.textContent = "Editar";
+            editButton.dataset.action = "edit";
+            editButton.dataset.id = service.id;
+
+
+            const toggleButton = document.createElement("button");
+
+            toggleButton.type = "button";
+
+            toggleButton.textContent = service.is_active
+                ? "Desactivar"
+                : "Activar";
+
+            toggleButton.dataset.action = "toggle";
+            toggleButton.dataset.id = service.id;
+
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.textContent = "Eliminar";
+            deleteButton.dataset.action = "delete";
+            deleteButton.dataset.id = service.id;
+
+
+            actions.appendChild(editButton);
+            actions.appendChild(toggleButton);
+            actions.appendChild(deleteButton);
+
+
+            card.appendChild(title);
+            card.appendChild(description);
+            card.appendChild(durationText);
+            card.appendChild(priceText);
+            card.appendChild(statusText);
+            card.appendChild(actions);
+
+            servicesList.appendChild(card);
+
+        });
     }
 
-    if (name.length > 120) {
 
-        alert("El nombre no puede superar los 120 caracteres.");
+    // =====================================================
+    // 21. EDITAR SERVICIO
+    // =====================================================
 
-        return;
+    function startServiceEdit(serviceId) {
+
+        const service = appointmentServices.find(function (item) {
+            return String(item.id) === String(serviceId);
+        });
+
+        if (!service) {
+            return;
+        }
+
+        serviceIdInput.value = service.id;
+
+        serviceNameInput.value = service.name || "";
+        serviceDurationInput.value = service.duration || 30;
+        servicePriceInput.value = service.price ?? 0;
+        serviceDescriptionInput.value = service.description || "";
+
+        if (serviceFormTitle) {
+            serviceFormTitle.textContent = "Editar servicio";
+        }
+
+        if (saveServiceButton) {
+            saveServiceButton.textContent = "Actualizar servicio";
+        }
+
+        if (cancelServiceEdit) {
+            cancelServiceEdit.style.display = "inline-block";
+        }
+
+        serviceForm.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
     }
 
-    if (!Number.isInteger(durationValue) ||
-        durationValue < 1 ||
-        durationValue > 480) {
 
-        alert("La duración debe estar entre 1 y 480 minutos.");
+    // =====================================================
+    // 22. GUARDAR O ACTUALIZAR SERVICIO
+    // =====================================================
 
-        return;
-    }
+    async function saveAppointmentService(event) {
 
-    if (priceValue === "" || !Number.isFinite(price) || price < 0) {
+        if (event) {
+            event.preventDefault();
+        }
 
-        alert("Introduce un precio válido.");
+        if (isSavingService) {
+            return;
+        }
 
-        return;
-    }
+        const name = serviceNameInput.value.trim();
+        const durationValue = serviceDurationInput.value.trim();
+        const priceValue = servicePriceInput.value.trim();
+        const description = serviceDescriptionInput.value.trim();
 
-    if (!/^\d+(\.\d{1,2})?$/.test(priceValue)) {
+        const serviceId = serviceIdInput.value;
 
-        alert("El precio puede tener como máximo dos decimales. Utiliza un punto.");
 
-        return;
-    }
+        if (!name) {
+            showMessage("Escribe el nombre del servicio.");
+            return;
+        }
 
-    if (description.length > 5000) {
+        if (name.length > 120) {
+            showMessage("El nombre no puede superar los 120 caracteres.");
+            return;
+        }
 
-        alert("La descripción no puede superar los 5000 caracteres.");
+        const serviceDuration = Number(durationValue);
 
-        return;
-    }
+        if (
+            !Number.isInteger(serviceDuration) ||
+            serviceDuration < 1 ||
+            serviceDuration > 480
+        ) {
+            showMessage("La duración debe estar entre 1 y 480 minutos.");
+            return;
+        }
 
-    const serviceId = serviceIdInput.value;
+        if (!/^\d+(\.\d{1,2})?$/.test(priceValue)) {
+            showMessage(
+                "El precio puede tener como máximo dos decimales. Utiliza un punto."
+            );
+            return;
+        }
 
-    const existingService = appointmentServices.find(function(item) {
+        const servicePrice = Number(priceValue);
 
-        return Number(item.id) === Number(serviceId);
+        if (!Number.isFinite(servicePrice) || servicePrice < 0) {
+            showMessage("Introduce un precio válido.");
+            return;
+        }
 
-    });
+        if (description.length > 5000) {
+            showMessage("La descripción no puede superar los 5000 caracteres.");
+            return;
+        }
 
-    const payload = {
 
-        name: name,
+        const payload = {
+            name: name,
+            description: description,
+            duration: serviceDuration,
+            price: servicePrice,
+            is_active: true
+        };
 
-        description: description,
 
-        duration: durationValue,
+        const url = serviceId
+            ? `${SERVICES_API_URL}/${serviceId}`
+            : SERVICES_API_URL;
 
-        price: price,
+        const method = serviceId ? "PUT" : "POST";
 
-        is_active: existingService
-            ? existingService.is_active
-            : true
 
-    };
+        try {
 
-    isSavingService = true;
+            isSavingService = true;
 
-    saveServiceButton.disabled = true;
+            if (saveServiceButton) {
+                saveServiceButton.disabled = true;
+                saveServiceButton.textContent = "Guardando...";
+            }
 
-    saveServiceButton.textContent = "Guardando...";
+            const result = await apiRequest(url, {
 
-    try {
-
-        const result = await apiRequest(
-
-            serviceId
-                ? `${SERVICES_API_URL}/${serviceId}`
-                : SERVICES_API_URL,
-
-            {
-
-                method: serviceId ? "PUT" : "POST",
+                method: method,
 
                 headers: {
                     "Content-Type": "application/json"
@@ -1134,185 +1167,234 @@ async function saveAppointmentService(event) {
 
                 body: JSON.stringify(payload)
 
+            });
+
+            showMessage(
+                result.message || "El servicio se ha guardado correctamente.",
+                "success"
+            );
+
+            resetServiceForm();
+
+            await loadAppointmentServices();
+
+        } catch (error) {
+
+            console.error("Error guardando servicio:", error);
+
+            showMessage(
+                "No se pudo guardar el servicio: " + error.message
+            );
+
+        } finally {
+
+            isSavingService = false;
+
+            if (saveServiceButton) {
+                saveServiceButton.disabled = false;
+                saveServiceButton.textContent = serviceIdInput.value
+                    ? "Actualizar servicio"
+                    : "Guardar servicio";
             }
-
-        );
-
-        alert(result.message || "Servicio guardado correctamente.");
-
-        resetServiceForm();
-
-        await loadAppointmentServices();
-
-    } catch (error) {
-
-        console.error("Error guardando servicio:", error);
-
-        alert("No se ha podido guardar el servicio: " + error.message);
-
-    } finally {
-
-        isSavingService = false;
-
-        saveServiceButton.disabled = false;
-
-        saveServiceButton.textContent = serviceId
-            ? "Actualizar servicio"
-            : "Guardar servicio";
-
+        }
     }
 
-}
 
+    // =====================================================
+    // 23. ACTIVAR O DESACTIVAR SERVICIO
+    // =====================================================
 
-// ACTIVAR O DESACTIVAR SERVICIO
+    async function updateAppointmentServiceStatus(serviceId) {
 
-async function updateAppointmentServiceStatus(id) {
+        const service = appointmentServices.find(function (item) {
+            return String(item.id) === String(serviceId);
+        });
 
-    const service = appointmentServices.find(function(item) {
-
-        return Number(item.id) === Number(id);
-
-    });
-
-    if (!service) return;
-
-    try {
-
-        const result = await apiRequest(
-            `${SERVICES_API_URL}/${id}`,
-            {
-
-                method: "PUT",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-
-                    name: service.name,
-
-                    description: service.description || "",
-
-                    duration: service.duration,
-
-                    price: service.price,
-
-                    is_active: !service.is_active
-
-                })
-
-            }
-        );
-
-        alert(result.message || "Estado del servicio actualizado.");
-
-        await loadAppointmentServices();
-
-    } catch (error) {
-
-        console.error("Error actualizando servicio:", error);
-
-        alert("No se ha podido actualizar: " + error.message);
-
-    }
-
-}
-
-
-// ELIMINAR SERVICIO
-
-async function deleteAppointmentService(id) {
-
-    const confirmed = confirm(
-        "¿Seguro que quieres eliminar este servicio?"
-    );
-
-    if (!confirmed) return;
-
-    try {
-
-        const result = await apiRequest(
-            `${SERVICES_API_URL}/${id}`,
-            {
-                method: "DELETE"
-            }
-        );
-
-        alert(result.message || "Servicio eliminado correctamente.");
-
-        await loadAppointmentServices();
-
-    } catch (error) {
-
-        console.error("Error eliminando servicio:", error);
-
-        alert("No se ha podido eliminar: " + error.message);
-
-    }
-
-}
-
-
-// EVENTOS DEL FORMULARIO
-
-if (serviceForm) {
-
-    serviceForm.addEventListener("submit", saveAppointmentService);
-
-}
-
-if (cancelServiceEdit) {
-
-    cancelServiceEdit.addEventListener("click", resetServiceForm);
-
-}
-
-
-// EVENTOS DE LOS BOTONES DE SERVICIOS
-
-if (servicesList) {
-
-    servicesList.addEventListener("click", function(event) {
-
-        const button = event.target.closest("button[data-action]");
-
-        if (!button) return;
-
-        const id = button.dataset.id;
-
-        const action = button.dataset.action;
-
-        if (action === "edit") {
-
-            startServiceEdit(id);
-
-        } else if (action === "toggle") {
-
-            updateAppointmentServiceStatus(id);
-
-        } else if (action === "delete") {
-
-            deleteAppointmentService(id);
-
+        if (!service) {
+            return;
         }
 
-    });
+        try {
 
-}
+            const result = await apiRequest(
+                `${SERVICES_API_URL}/${serviceId}`,
+                {
+                    method: "PUT",
 
-// =====================================================
-// 17. INICIALIZACIÓN
-// =====================================================
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-updateSelectedInfo();
+                    body: JSON.stringify({
+                        is_active: !service.is_active
+                    })
+                }
+            );
 
-renderCalendar();
+            showMessage(
+                result.message || "Estado del servicio actualizado.",
+                "success"
+            );
 
-loadAppointmentSettings();
+            await loadAppointmentServices();
 
-loadAppointmentServices();
+        } catch (error) {
 
+            console.error("Error actualizando servicio:", error);
+
+            showMessage(
+                "No se pudo actualizar el servicio: " + error.message
+            );
+
+        }
+    }
+
+
+    // =====================================================
+    // 24. ELIMINAR SERVICIO
+    // =====================================================
+
+    async function deleteAppointmentService(serviceId) {
+
+        const service = appointmentServices.find(function (item) {
+            return String(item.id) === String(serviceId);
+        });
+
+        if (!service) {
+            return;
+        }
+
+        const confirmed = confirm(
+            `¿Seguro que quieres eliminar el servicio "${service.name}"?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+
+            const result = await apiRequest(
+                `${SERVICES_API_URL}/${serviceId}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            showMessage(
+                result.message || "Servicio eliminado correctamente.",
+                "success"
+            );
+
+            await loadAppointmentServices();
+
+        } catch (error) {
+
+            console.error("Error eliminando servicio:", error);
+
+            showMessage(
+                "No se pudo eliminar el servicio: " + error.message
+            );
+
+        }
+    }
+
+        // =====================================================
+    // 25. EVENTOS DEL FORMULARIO DE SERVICIOS
+    // =====================================================
+
+    if (serviceForm) {
+
+        serviceForm.addEventListener("submit", function (event) {
+            saveAppointmentService(event);
+        });
+
+    }
+
+
+    // =====================================================
+    // 26. CANCELAR EDICIÓN DE SERVICIO
+    // =====================================================
+
+    if (cancelServiceEdit) {
+
+        cancelServiceEdit.addEventListener("click", function (event) {
+
+            event.preventDefault();
+
+            resetServiceForm();
+
+        });
+
+    }
+
+
+    // =====================================================
+    // 27. EVENTOS DE LOS BOTONES DE CADA SERVICIO
+    // =====================================================
+
+    if (servicesList) {
+
+        servicesList.addEventListener("click", function (event) {
+
+            const button = event.target.closest("button[data-action]");
+
+            if (!button || !servicesList.contains(button)) {
+                return;
+            }
+
+            const action = button.dataset.action;
+            const serviceId = button.dataset.id;
+
+            if (!serviceId) {
+                return;
+            }
+
+
+            // EDITAR
+
+            if (action === "edit") {
+
+                startServiceEdit(serviceId);
+
+            }
+
+
+            // ACTIVAR / DESACTIVAR
+
+            else if (action === "toggle") {
+
+                updateAppointmentServiceStatus(serviceId);
+
+            }
+
+
+            // ELIMINAR
+
+            else if (action === "delete") {
+
+                deleteAppointmentService(serviceId);
+
+            }
+
+        });
+
+    }
+
+
+    // =====================================================
+    // 28. INICIALIZACIÓN DE MAZO CITAS
+    // =====================================================
+
+    updateSelectedInfo();
+
+    renderCalendar();
+
+    loadAppointmentSettings();
+
+    loadAppointmentServices();
+
+
+    console.log("MAZO Citas: JavaScript inicializado correctamente.");
 
 });

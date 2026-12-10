@@ -5,7 +5,7 @@ from flask_login import UserMixin
 from sqlalchemy import func, UniqueConstraint, Numeric
 from sqlalchemy.orm import backref
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, TextAreaField, IntegerField, PasswordField, SubmitField, SelectField, DecimalField, HiddenField
+from wtforms import StringField, PasswordField, TextAreaField, IntegerField, PasswordField, SubmitField, SelectField, DecimalField, HiddenField, BooleanField
 from wtforms.validators import DataRequired, Optional, NumberRange, Length, EqualTo
 from flask_wtf.file import FileField, FileAllowed, MultipleFileField
 from slugify import slugify 
@@ -537,6 +537,99 @@ class AppointmentService(db.Model):
 
     def __repr__(self):
         return f'<AppointmentService {self.name} - {self.professional_id}>'
+
+# ==========================================
+# MAZO CITAS - FORMULARIO DE SERVICIOS
+# ==========================================
+
+# ==========================================
+# MAZO CITAS - FORMULARIO DE SERVICIOS
+# ==========================================
+
+class AppointmentServiceForm(FlaskForm):
+
+    name = StringField(
+        'Nombre del servicio',
+        validators=[
+            DataRequired(),
+            Length(max=120)
+        ]
+    )
+
+    description = TextAreaField(
+        'Descripción',
+        validators=[
+            Optional(),
+            Length(max=5000)
+        ]
+    )
+
+    duration = IntegerField(
+        'Duración',
+        validators=[
+            DataRequired(),
+            NumberRange(min=1, max=480)
+        ]
+    )
+
+    price = DecimalField(
+        'Precio',
+        places=2,
+        validators=[
+            DataRequired(),
+            NumberRange(min=0)
+        ]
+    )
+
+    is_active = BooleanField(
+        'Servicio activo',
+        default=True
+    )
+
+# ==========================================
+# MAZO CITAS - FORMULARIO DE CONFIGURACIÓN
+# ==========================================
+
+class AppointmentSettingsForm(FlaskForm):
+
+    appointments_enabled = BooleanField(
+        'Activar reservas'
+    )
+
+    appointment_duration = IntegerField(
+        'Duración de las citas',
+        validators=[
+            DataRequired(),
+            NumberRange(min=1, max=480)
+        ]
+    )
+
+    booking_mode = SelectField(
+        'Modo de reserva',
+        choices=[
+            ('manual', 'Confirmación manual'),
+            ('automatic', 'Confirmación automática')
+        ],
+        validators=[DataRequired()]
+    )
+
+    advance_booking = IntegerField(
+        'Antelación mínima',
+        validators=[
+            DataRequired(),
+            NumberRange(min=0)
+        ]
+    )
+
+    booking_period = IntegerField(
+        'Periodo de reserva',
+        validators=[
+            DataRequired(),
+            NumberRange(min=1)
+        ]
+    )
+
+    
 class UserCV(db.Model):
     __tablename__ = 'user_cvs'
 

@@ -179,6 +179,8 @@ from models import (
     AppointmentSettings,
     AppointmentWeeklySchedule,
     AppointmentService,
+    AppointmentServiceForm,
+    AppointmentSettingsForm,
 )
 
 csrf = CSRFProtect(app)
@@ -5048,10 +5050,7 @@ def save_appointment_settings():
         # 1. CONFIGURACIÓN GENERAL
         # ----------------------------------------------------
 
-        appointments_enabled = data.get(
-            'appointments_enabled',
-            False
-        )
+        appointments_enabled = data.get('appointments_enabled', False)
 
         if not isinstance(appointments_enabled, bool):
             raise ValueError('Estado de reservas no válido.')
@@ -5078,11 +5077,7 @@ def save_appointment_settings():
         ).first()
 
         if not settings:
-
-            settings = AppointmentSettings(
-                user_id=user_id
-            )
-
+            settings = AppointmentSettings(user_id=user_id)
             db.session.add(settings)
 
         settings.appointments_enabled = appointments_enabled
@@ -5115,23 +5110,23 @@ def save_appointment_settings():
 
             morning_start = day_data.get('morning_start') or None
             morning_end = day_data.get('morning_end') or None
-
             afternoon_start = day_data.get('afternoon_start') or None
             afternoon_end = day_data.get('afternoon_end') or None
 
+            times = [
+                morning_start,
+                morning_end,
+                afternoon_start,
+                afternoon_end
+            ]
+
             if not all(
                 value is None or isinstance(value, str)
-                for value in [
-                    morning_start,
-                    morning_end,
-                    afternoon_start,
-                    afternoon_end
-                ]
+                for value in times
             ):
                 raise ValueError('Formato de hora no válido.')
 
-            # Comprobar franjas
-
+            # Comprobar horario de mañana.
             if not validate_time_range(
                 morning_start,
                 morning_end
@@ -5140,6 +5135,7 @@ def save_appointment_settings():
                     f'Horario de mañana incorrecto: {day_name}.'
                 )
 
+            # Comprobar horario de tarde.
             if not validate_time_range(
                 afternoon_start,
                 afternoon_end
@@ -5155,6 +5151,7 @@ def save_appointment_settings():
                         f'El día {day_name} está activo pero no tiene horario.'
                     )
 
+                # Evitar que las franjas se solapen.
                 if morning_end and afternoon_start:
 
                     if afternoon_start < morning_end:
@@ -5168,7 +5165,6 @@ def save_appointment_settings():
             ).first()
 
             if not schedule:
-
                 schedule = AppointmentWeeklySchedule(
                     user_id=user_id,
                     day_of_week=day_name
@@ -5195,7 +5191,6 @@ def save_appointment_settings():
 
             today = date.today()
 
-            # Fechas futuras o actuales que se deben conservar.
             existing_days = AppointmentDayOff.query.filter(
                 AppointmentDayOff.user_id == user_id,
                 AppointmentDayOff.date >= today
@@ -5217,6 +5212,7 @@ def save_appointment_settings():
                 reason_type = item.get('reason_type')
                 note = item.get('note')
 
+                # Validar fecha.
                 try:
                     special_date = date.fromisoformat(date_string)
                 except (ValueError, TypeError):
@@ -5225,15 +5221,22 @@ def save_appointment_settings():
                 if special_date < today:
                     raise ValueError('No puedes modificar fechas pasadas.')
 
+                # Validar tipo de día.
                 if reason_type not in DAY_OFF_TYPES:
                     raise ValueError('Tipo de día especial no válido.')
 
+                # Validar nota.
                 if note is not None and not isinstance(note, str):
                     raise ValueError('La nota no es válida.')
 
-                if note and len(note) > 255:
-                    raise ValueError('La nota no puede superar 255 caracteres.')
+                note = note.strip() if note else None
 
+                if note and len(note) > 255:
+                    raise ValueError(
+                        'La nota no puede superar 255 caracteres.'
+                    )
+
+                # Evitar fechas duplicadas.
                 if special_date in received_dates:
                     raise ValueError('Hay fechas especiales duplicadas.')
 
@@ -5366,6 +5369,10 @@ def get_appointment_services():
 # POST: CREAR UN SERVICIO
 # ------------------------------------------------------------
 
+# ============================================================
+# POST: CREAR UN SERVICIO PROFESIONAL
+# ============================================================
+
 @app.route('/api/appointments/services', methods=['POST'])
 @login_required
 def create_appointment_service():
@@ -5378,36 +5385,42 @@ def create_appointment_service():
             'message': 'Los datos enviados no son válidos.'
         }), 400
 
+    # Valores predeterminados.
+    form_data = {
+        'name': data.get('name'),
+        'description': data.get('description') or '',
+        'duration': data.get('duration'),
+        'price': data.get('price', 0),
+        'is_active': data.get('is_active', True)
+    }
+
+    # Validar mediante WTForms.
+    form = AppointmentServiceForm(
+        data=form_data,
+        meta={'csrf': False}
+    )
+
+    if not form.validate():
+        return jsonify({
+            'success': False,
+            'message': 'Revisa los datos del servicio.',
+            'errors': form.errors
+        }), 400
+
     try:
 
-        name = data.get('name', '').strip()
-        description = data.get('description', '').strip()
-        duration = data.get('duration')
-        price = data.get('price', 0)
-        is_active = data.get('is_active', True)
+        name = form.name.data.strip()
+        description = (form.description.data or '').strip()
+        duration = form.duration.data
+        price = form.price.data
+        is_active = form.is_active.data
 
-        if not name or len(name) > 120:
-            raise ValueError('El nombre del servicio es obligatorio y no puede superar 120 caracteres.')
-
-        if type(duration) is not int or not 1 <= duration <= 480:
-            raise ValueError('La duración debe estar entre 1 y 480 minutos.')
-
-        if len(description) > 5000:
-            raise ValueError('La descripción es demasiado larga.')
-
-        if not isinstance(is_active, bool):
-            raise ValueError('El estado del servicio no es válido.')
-
-        try:
-            price = Decimal(str(price))
-        except (InvalidOperation, ValueError, TypeError):
-            raise ValueError('El precio no es válido.')
-
-        if not price.is_finite() or price < 0:
-            raise ValueError('El precio no puede ser negativo.')
-
-        if price.as_tuple().exponent < -2:
-            raise ValueError('El precio admite como máximo dos decimales.')
+        # Comprobación adicional del nombre.
+        if not name:
+            return jsonify({
+                'success': False,
+                'message': 'El nombre del servicio es obligatorio.'
+            }), 400
 
         service = AppointmentService(
             professional_id=current_user.id,
@@ -5427,26 +5440,18 @@ def create_appointment_service():
             'service': serialize_appointment_service(service)
         }), 201
 
-    except ValueError as error:
-
-        db.session.rollback()
-
-        return jsonify({
-            'success': False,
-            'message': str(error)
-        }), 400
-
     except Exception:
 
         db.session.rollback()
 
-        app.logger.exception('Error creando servicio de MAZO Citas')
+        app.logger.exception(
+            'Error creando servicio de MAZO Citas'
+        )
 
         return jsonify({
             'success': False,
             'message': 'No se ha podido crear el servicio.'
         }), 500
-
 
 # ------------------------------------------------------------
 # PUT: MODIFICAR UN SERVICIO
