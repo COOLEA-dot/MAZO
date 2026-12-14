@@ -294,6 +294,161 @@
 }
 
 /* =====================================================
+   TARJETAS DE SERVICIOS
+===================================================== */
+
+.appointment-service-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+    transition: .2s ease;
+}
+
+.appointment-service-card:hover {
+    border-color: #bbf7d0;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.07);
+}
+
+.appointment-service-card h3 {
+    font-size: 17px;
+    margin: 0 0 10px;
+    color: #222;
+}
+
+.appointment-service-card p {
+    color: #666;
+    font-size: 14px;
+    margin: 7px 0;
+}
+
+/* =====================================================
+   ESTADO DEL SERVICIO
+===================================================== */
+
+.service-status {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 10px;
+}
+
+.service-status.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.service-status.inactive {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.service-inactive {
+    opacity: .75;
+}
+
+/* =====================================================
+   CONTENEDOR DE BOTONES
+===================================================== */
+
+.service-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+/* ESTILO GENERAL */
+
+.service-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 17px;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.service-actions button:hover {
+    transform: translateY(-2px);
+}
+
+.service-actions button:active {
+    transform: scale(.97);
+}
+
+/* =====================================================
+   EDITAR - VERDE
+===================================================== */
+
+.service-actions button[data-action="edit"] {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.service-actions button[data-action="edit"]:hover {
+    background: #16a34a;
+    color: white;
+}
+
+/* =====================================================
+   ACTIVAR / DESACTIVAR - GRIS
+===================================================== */
+
+.service-actions button[data-action="toggle"] {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.service-actions button[data-action="toggle"]:hover {
+    background: #64748b;
+    color: white;
+}
+
+/* =====================================================
+   ELIMINAR - ROJO
+===================================================== */
+
+.service-actions button[data-action="delete"] {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.service-actions button[data-action="delete"]:hover {
+    background: #dc2626;
+    color: white;
+}
+
+/* =====================================================
+   MÓVIL
+===================================================== */
+
+@media (max-width: 650px) {
+
+    .service-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    .service-actions button {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .appointment-service-card {
+        padding: 16px;
+    }
+}
+/* =====================================================
    INFORMACIÓN DEL CALENDARIO
 ===================================================== */
 
