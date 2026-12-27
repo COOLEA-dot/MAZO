@@ -97,9 +97,9 @@ app.config["WTF_CSRF_CHECK_REFERER"] = False
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587
 app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = 'mazo.app.es@gmail.com'
+app.config['MAIL_USERNAME'] = 'mazonotifications@gmail.com'
 app.config['MAIL_PASSWORD'] = 'wuuvsqlospvdtuzw'  # sin espacios
-app.config['MAIL_DEFAULT_SENDER'] = 'mazo.app.es@gmail.com'
+app.config['MAIL_DEFAULT_SENDER'] = 'mazonotifications@gmail.com'
 app.config["STRIPE_SECRET_KEY"] = os.getenv("STRIPE_SECRET_KEY")
 app.config["STRIPE_PUBLIC_KEY"] = os.getenv("STRIPE_PUBLIC_KEY")
 app.config['BABEL_DEFAULT_LOCALE'] = 'es' 
@@ -1701,20 +1701,76 @@ def resend_verification():
             "error": "No se ha podido enviar el correo de verificación."
         }), 500
         
-def send_verification_email(user_email):
-    token = serializer.dumps(user_email, salt='email-confirm')
-    confirm_url = url_for('confirm_email', token=token, _external=True)
-    html = f'''
-    <p>Hola, haz clic en el siguiente enlace para verificar tu email:</p>
-    <a href="{confirm_url}">{confirm_url}</a>
-    '''
+# ==========================================
+# ENVÍO DE VERIFICACIÓN DE CUENTAS MAZO
+# ==========================================
 
-    msg = Mailmessage(
-        subject="Verifica tu email",  # Sin codificación extra
-        recipients=[user_email],
-        html=html
-    )
-    mail.send(msg)
+def send_verification_email(user_email):
+    try:
+        # Generar token de verificación
+        token = serializer.dumps(
+            user_email,
+            salt='email-confirm'
+        )
+
+        # Crear enlace de confirmación
+        confirm_url = url_for(
+            'confirm_email',
+            token=token,
+            _external=True
+        )
+
+        # Crear contenido HTML
+        html = f'''
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto;">
+            <h2>¡Bienvenido a MAZO!</h2>
+
+            <p>Gracias por registrarte en MAZO.</p>
+
+            <p>Para activar tu cuenta, pulsa el siguiente botón:</p>
+
+            <a href="{confirm_url}"
+               style="display:inline-block;
+                      padding:12px 24px;
+                      background-color:#000;
+                      color:#fff;
+                      text-decoration:none;
+                      border-radius:6px;">
+                Verificar mi cuenta
+            </a>
+
+            <p>Si el botón no funciona, utiliza este enlace:</p>
+
+            <p>{confirm_url}</p>
+
+            <p>¡Gracias por formar parte de MAZO!</p>
+
+            <p>Equipo MAZO</p>
+        </div>
+        '''
+
+        # Crear mensaje
+        msg = Message(
+            subject="Verifica tu cuenta de MAZO",
+            recipients=[user_email],
+            html=html,
+            sender=app.config['MAIL_DEFAULT_SENDER']
+        )
+
+        # Enviar correo
+        mail.send(msg)
+
+        app.logger.info(
+            f"Correo de verificación enviado a {user_email}"
+        )
+
+        return True
+
+    except Exception as e:
+        app.logger.exception(
+            f"Error enviando verificación a {user_email}: {e}"
+        )
+        return False
 
 @app.get('/confirm/<token>', endpoint='confirm_email')
 def confirm_email(token):
